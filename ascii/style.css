@@ -1,95 +1,165 @@
 * {
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
 }
 
 html {
   background: #151823;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: #1F2335;
-  margin: 1rem;
+  padding: 8px;
+  color: #C0CAF5;
+  font-size: 1.1rem;
+  font-family: "font0", "Courier New", Courier, monospace;
+  line-height: 1.2;
+}
+
+@font-face {
+  font-family: 'font0';
+  src: url('../fonts/TerminusTTF-4.49.3.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* the font the art is drawn with */
+@font-face {
+  font-family: 'Noto Sans TC';
+  src: url('../fonts/noto-sans-tc-v36-chinese-traditional_latin-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* portrait / mobile: panel on top, art below */
+#main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   max-width: 800px;
-  min-height: 600px;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 10px 20px;
+  margin: 0 auto;
+}
+
+.box {
+  background: #1F2335;
   border: 2px solid #9ECE6A;
   border-radius: 4px;
 }
 
-#main {
-  color: #C0CAF5;
-  overflow-x: auto;
-  overflow-y: auto;
-  font-size: 1.2rem;
-  font-family: "Courier New", Courier, monospace;
-  /* line-height: 1.2; */
-  scrollbar-width: thin;
-  white-space: pre-wrap;
-  display: inline;
+#panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 16px 16px;
 }
 
 #banner {
   color: #9ECE6A;
-  /* background-color: #292E42; */
   font-size: 1rem;
   line-height: 1;
-  margin-bottom: 1rem;
+  white-space: pre;
+  overflow: hidden;
+  margin-bottom: -6px;
 }
 
-canvas {
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
-  border: 1px solid #444;
+#title {
+  color: #FF9E64;
 }
 
-pre {
-  white-space: pre-wrap;
-  font-size: 6px;
-  line-height: 6px;
-  letter-spacing: 0px;
-  /* color: lime; */
-  /* background: #000; */
-  /* color: black; */
-  /* background: white; */
-  padding: 1em;
-  overflow-x: auto;
-  margin-top: 0.8rem;
-  border: 1px solid #444;
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
 }
 
-.buttons { margin: 1em 0; }
-.buttons button { margin-right: 10px; }
-
-label {
-  display: block;
-  /* padding-top: 10px; */
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
 
-/* .fancy-switch-container { */
-  /* position: fixed; */
-  /* bottom: 20px; */
-  /* right: 20px; */
-  /* z-index: 9999; */
-/* } */
+#upload-row {
+  flex-wrap: nowrap;
+}
 
-/* Hide default checkbox */
+#thumb {
+  width: auto;
+  height: auto;
+  max-width: 96px;
+  max-height: 96px;
+  border: 1px solid #414868;
+  flex: none;
+}
+
+#file-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7AA2F7;
+}
+
+.btn {
+  display: inline-block;
+  padding: 8px 14px;
+  color: #9ECE6A;
+  background: #292E42;
+  border: 1px solid #9ECE6A;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn.primary,
+.btn:hover {
+  color: #1F2335;
+  background: #9ECE6A;
+}
+
+.btn:active {
+  background: #73DACA;
+  border-color: #73DACA;
+}
+
+.btn input[type="file"] {
+  display: none;
+}
+
+/* switches, same as on the sunflower page */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.comment {
+  cursor: pointer;
+}
+
 .fancy-switch {
+  position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
 
-/* The slider itself */
 .fancy-slider {
   position: relative;
-  /* display: block; */
-  display: inline block;
+  display: inline-block;
+  flex: none;
   width: 52px;
   height: 28px;
-  background-color: #ccc;
+  background-color: #414868;
   border-radius: 34px;
   cursor: pointer;
   transition: background-color 0.3s ease;
@@ -102,40 +172,130 @@ label {
   width: 22px;
   left: 3px;
   top: 3px;
-  background-color: white;
+  background-color: #C0CAF5;
   border-radius: 50%;
   transition: transform 0.3s ease;
 }
 
-/* When checked */
 .fancy-switch:checked + .fancy-slider {
-  background-color: #22b455;
+  background-color: #9ECE6A;
 }
 
 .fancy-switch:checked + .fancy-slider::before {
   transform: translateX(24px);
+  background-color: #1F2335;
 }
 
-  .custom-file {
-    display: inline-block;
-    position: relative;
-    /* font-size: 18px; */
-    cursor: pointer;
-    color: white;
-    background-color: #22b455;
-    padding: 10px 20px;
-    border-radius: 8px;
+.fancy-switch:focus-visible + .fancy-slider {
+  outline: 2px solid #2AC3DE;
+  outline-offset: 2px;
+}
+
+#blocks {
+  width: 100%;
+  padding: 8px 10px;
+  color: #9ECE6A;
+  background: #292E42;
+  border: 1px solid #9ECE6A;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+#ramp {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7AA2F7;
+  font-size: 1rem;
+}
+
+.switch.disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+#size {
+  width: 100%;
+  accent-color: #9ECE6A;
+}
+
+#statusbar {
+  color: #0DB9D7;
+  background-color: #22374B;
+  overflow-wrap: anywhere;
+}
+
+#statusbar.busy {
+  color: #FF9E64;
+  background-color: #373640;
+}
+
+#stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px;
+  min-height: 200px;
+}
+
+/* the art is real text: laid out at a fixed font size, then scaled */
+#art-wrap {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+
+#art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "palt" 0;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+#art ::selection,
+#art::selection {
+  color: #1F2335;
+  background: #FF9E64;
+}
+
+/* landscape / desktop: panel left, art right, all in one screen */
+@media (min-width: 900px) {
+  #main {
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+    max-width: 1400px;
   }
 
-  .custom-file input[type="file"] {
-    display: none;
+  #panel {
+    position: sticky;
+    top: 8px;
   }
 
-  #file-name {
-    /* font-size: 16px; */
-    margin-left: 10px;
-    /* font-family: monospace; */
-    /* color: #333; */
+  #upload-row {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-    .pixel { display: inline-block; width: 6px; height: 6px; font-size: 6px; line-height: 6px; }
+  #thumb {
+    max-width: 100%;
+    max-height: 220px;
+  }
+
+  #upload-row .col {
+    width: 100%;
+  }
+
+}

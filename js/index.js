@@ -1,4 +1,5 @@
 const folders = [
+  "ascii",
   "numbers",
   "sunflower",
   "show-me-the-money",
