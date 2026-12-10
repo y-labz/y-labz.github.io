@@ -181,28 +181,33 @@ saveBtn.addEventListener('click', () => {
 //-----------------------------------------------------
 // the art: real text, laid out at FONT_PX and then scaled to fit the stage
 const art = el('pre', { id: 'art' });
-const artWrap = el('div', { id: 'art-wrap' }, art);
+// the probe: same text style as the art, never seen, used to measure chars
+const probe = el('pre', { id: 'probe' });
+const artWrap = el('div', { id: 'art-wrap' }, art, probe);
 stage.appendChild(artWrap);
 
 function fitArt() {
   if (!result) return;
-  const m = result.m;
-  const natW = result.cols * m.adv * FONT_PX;
-  const natH = result.rows * m.lh * FONT_PX;
+  // the size is read from the page, not calculated: browsers do not agree
+  // on fonts and some blow the text up (system font size on android)
+  const natW = art.offsetWidth;
+  const natH = art.offsetHeight;
+  if (!natW || !natH) return;
   const pad = 12 + 4; // stage padding and border
   const availW = stage.clientWidth - 12;
   // side by side layout: the art also has to fit the height of the window
   const wide = window.matchMedia('(min-width: 900px)').matches;
   const availH = wide ? window.innerHeight - 16 - pad : Infinity;
   const k = Math.min(availW / natW, availH / natH, MAX_ZOOM);
-  art.style.width = natW + 'px';
-  art.style.height = natH + 'px';
   art.style.transform = `scale(${k})`;
   artWrap.style.width = natW * k + 'px';
   artWrap.style.height = natH * k + 'px';
 }
 
 window.addEventListener('resize', fitArt);
+if (document.fonts && document.fonts.addEventListener) {
+  document.fonts.addEventListener('loadingdone', fitArt); // a late font
+}
 
 //-----------------------------------------------------
 // measure the chars of a block: how wide they are and how much ink they
@@ -214,24 +219,42 @@ function splitChars(text) {
   return [...new Set(parts)];
 }
 
+// the width of chars as the page really shows them, in px, and the real
+// font size. Canvas and page can pick different fonts for the same char,
+// and the page may scale its text, so the page is asked
+function measureWidths(b, chars) {
+  probe.lang = b.lang;
+  probe.style.fontFamily = b.font;
+  const spans = chars.map((ch) => el('span', { textContent: ch }));
+  probe.replaceChildren(...spans);
+  const fontPx = probe.getBoundingClientRect().height || FONT_PX; // one line
+  const widths = spans.map((span) => span.getBoundingClientRect().width);
+  probe.replaceChildren();
+  return { fontPx, widths };
+}
+
 function measureBlock(b) {
   const font = `${MEASURE_PX}px ${b.font}`;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.font = font;
+  if ('lang' in ctx) ctx.lang = b.lang;
 
-  let glyphs = splitChars(b.chars).map((ch) => (
-    { ch, adv: ctx.measureText(ch).width / MEASURE_PX }
-  ));
+  const all = splitChars(b.chars);
+  const { fontPx, widths } = measureWidths(b, all);
+  let glyphs = all.map((ch, i) => ({ ch, adv: widths[i] / fontPx }));
 
-  // the art is a grid, so only chars of the most common width can stay
+  // the art is a grid, so only chars of the most common width can stay.
+  // Chars of one font are exactly equally wide, so the check is strict:
+  // a little off per char adds up over a whole row
   const votes = {};
   for (const g of glyphs) {
     const key = g.adv.toFixed(2);
-    votes[key] = (votes[key] || 0) + 1;
+    (votes[key] || (votes[key] = [])).push(g);
   }
-  const common = Number(Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0]);
-  glyphs = glyphs.filter((g) => Math.abs(g.adv - common) < 0.02);
+  const winners = Object.values(votes).sort((p, q) => q.length - p.length)[0];
+  const common = winners[winners.length >> 1].adv;
+  glyphs = glyphs.filter((g) => g.adv > 0 && Math.abs(g.adv - common) < 0.004);
+  if (!glyphs.length) glyphs = [{ ch: all[0], adv: 1 }]; // nothing to measure
   const adv = glyphs[0].adv; // the exact width, not the rounded one
   const lh = Math.max(1, adv); // line height, in em
 
@@ -244,10 +267,17 @@ function measureBlock(b) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
-  for (const g of glyphs) {
+  // a char that no font has: whatever is drawn for it is the "missing" box
+  let tofu = null;
+  for (const g of [{ ch: '\u0378' }, ...glyphs]) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillText(g.ch, w / 2, h / 2);
     const data = ctx.getImageData(0, 0, w, h).data;
+    if (!tofu) {
+      tofu = data;
+      continue;
+    }
+    g.missing = data.every((v, i) => v === tofu[i]);
     let a = 0, r = 0, gr = 0, bl = 0;
     for (let i = 0; i < data.length; i += 4) {
       const alpha = data[i + 3];
@@ -259,17 +289,23 @@ function measureBlock(b) {
     g.ink = a / (255 * w * h);           // coverage 0..1
     g.rgb = a ? [r / a, gr / a, bl / a] : [0, 0, 0]; // own color, for emojis
   }
-  glyphs = glyphs.filter((g) => g.ink > 0);
-  if (b.blank && Math.abs(ctx.measureText(b.blank).width / MEASURE_PX - adv) < 0.02) {
+  // chars this device has no glyph for are left out
+  const usable = glyphs.filter((g) => g.ink > 0 && !g.missing);
+  if (usable.length) glyphs = usable;
+  // the blank may be of any width, the page gives it the room of a char
+  if (b.blank) {
     glyphs.push({ ch: b.blank, adv, ink: 0, rgb: [0, 0, 0] });
   }
 
-  const m = { adv, lh, glyphs, kind: b.kind, colorCache: {} };
+  const m = {
+    adv, lh, glyphs, kind: b.kind, colorCache: {},
+    advPx: adv * fontPx, // the real width of a char on the page
+  };
   if (b.kind === 'ink') glyphs.sort((p, q) => q.ink - p.ink); // heavy to light
 
   if (b.kind === 'ink') {
     // for 256 ink levels: the chars that come closest to that level
-    const max = glyphs[0].ink;
+    const max = glyphs[0].ink || 1;
     m.lut = [];
     for (let i = 0; i < 256; i++) {
       const t = i / 255;
@@ -471,28 +507,36 @@ function generateASCII() {
     }
   }
 
-  // put it on the page as text, one span per run of the same color
+  // put it on the page as text, one span per run of the same color.
+  // Blanks get a box of exactly the right width: the blank char is often
+  // not in the font of the set, and then every device has its own idea
+  // of how wide it is
   const lines = [];
   const html = [];
+  const blank = block.blank;
   for (let cy = 0; cy < rows; cy++) {
     const from = cy * cols;
     const row = chars.slice(from, from + cols);
     lines.push(row.join(''));
-    if (!colored) continue;
     let out = '';
     for (let cx = 0; cx < cols;) {
-      const color = colors[from + cx];
-      let run = '';
-      // blanks have no ink, they just ride along with the current run
-      while (cx < cols && (colors[from + cx] === color || row[cx] === block.blank)) {
-        run += row[cx++];
+      const start = cx;
+      if (row[cx] === blank) {
+        while (cx < cols && row[cx] === blank) cx++;
+        const width = ((cx - start) * m.advPx).toFixed(2);
+        out += `<span class="gap" style="width:${width}px">${blank.repeat(cx - start)}</span>`;
+      } else if (colored) {
+        const color = colors[from + cx];
+        while (cx < cols && colors[from + cx] === color && row[cx] !== blank) cx++;
+        out += `<span style="color:${color}">${escapeHtml(row.slice(start, cx).join(''))}</span>`;
+      } else {
+        while (cx < cols && row[cx] !== blank) cx++;
+        out += escapeHtml(row.slice(start, cx).join(''));
       }
-      out += `<span style="color:${color}">${escapeHtml(run)}</span>`;
     }
     html.push(out);
   }
-  if (colored) art.innerHTML = html.join('\n');
-  else art.textContent = lines.join('\n');
+  art.innerHTML = html.join('\n');
 
   art.lang = block.lang;
   art.style.fontFamily = block.font;
