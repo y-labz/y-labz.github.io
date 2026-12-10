@@ -6,7 +6,7 @@ const banner = `
 `;
 
 // config
-const DEFAULT_IMAGE = "Famous16289.jpg";
+const DEFAULT_IMAGE = "demo.jpg";
 const FONT_PX = 16;   // font size of the art before it is scaled to fit
 const MEASURE_PX = 32; // font size used to measure the ink of a char
 const WORK_MIN = 320; // uploads are resampled so the long side lands in
