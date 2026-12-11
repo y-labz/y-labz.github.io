@@ -44,38 +44,28 @@ const MAX_DEPTH = { htm: 11, qtm: 14 };
 let metric = "htm";
 let logScale = false;
 let solveAfterBfs = false;
-let mathStatus, mathBackdrop, mathTrack, mathScroll;
-const mathFacts = [
-  "|V| = 24 · |E| = 48", "7! × 3^6 = 3,674,160", "G = <U,R,F>",
-  "deg(v) = 4 · 2|E| = 4|V|", "6 loops × 8 = 2 × 24",
-  "U^4 = R^4 = F^4 = e", "P^T P = I", "P ∈ {0,1}^(24×24)",
-  "x' = P x", "HTM: deg(g) = 9", "QTM: deg(g) = 6",
-  "d(e,e) = 0", "L_d = {g : d(e,g) = d}", "Σ |L_d| = |G|",
-  "diam(HTM) = 11", "diam(QTM) = 14",
-  "d(g,h) = d(h,g)", "d(g,h) ≤ d(g,k)+d(k,h)"
-];
-const mathLines = [];
-function renderMath() {
-  if (!mathTrack) return;
-  const rows = Math.ceil(mathBackdrop.clientHeight / 18) + 2;
-  const lines = mathFacts.concat(mathLines);
-  const count = Math.max(rows, lines.length);
-  const block = document.createElement("div");
-  block.textContent = Array.from({length:count}, (_,i) => lines[i % lines.length]).join("\n") + "\n";
-  mathTrack.replaceChildren(block, block.cloneNode(true));
-  const height = block.getBoundingClientRect().height;
-  if (!height) return;
-  const offset = mathScroll ? (Number(mathScroll.currentTime) || 0) * .012 % height : 0;
-  if (mathScroll) mathScroll.cancel();
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && mathTrack.animate) {
-    mathScroll = mathTrack.animate([{transform:"translateY(0)"},{transform:"translateY(-"+height+"px)"}], {duration:height/.012,iterations:Infinity,easing:"linear"});
-    mathScroll.currentTime = offset/.012;
+let mathStatus, logMirror;
+
+// Mirror the actual terminal, including its typewriter output, on phones only.
+function syncLogMirror() {
+  if (!logMirror || desktopQuery.matches) return;
+  const source = document.getElementById("log");
+  const fragment = document.createDocumentFragment();
+  for (const child of source.childNodes) {
+    const copy = child.cloneNode(true);
+    if (copy.nodeType === 1) {
+      // The shared terminal must remain the only owner of cursor IDs.
+      for (const el of [copy, ...copy.querySelectorAll("[id]")]) {
+        if (el.id === "cursor" || el.id === "cursor1") {
+          el.classList.add("mirror-" + el.id);
+        }
+        el.removeAttribute("id");
+      }
+    }
+    fragment.appendChild(copy);
   }
-}
-function mathLog(line) {
-  mathLines.push(line);
-  if (mathLines.length > 32) mathLines.shift();
-  renderMath();
+  logMirror.replaceChildren(fragment);
+  logMirror.scrollTop = logMirror.scrollHeight;
 }
 function mathProgress() {
   if (!mathStatus) return;
@@ -87,20 +77,29 @@ function mathProgress() {
   if (mathStatus.textContent !== label) mathStatus.textContent = label;
   document.getElementById("btn-solve").textContent = solveAfterBfs ? "building map…" : "solve";
 }
-function setupMath() {
+function setupLogMirror() {
   const stage = document.querySelector("#sticker-panel .stage");
-  mathBackdrop = document.createElement("pre");
-  mathBackdrop.setAttribute("aria-hidden","true");
-  Object.assign(mathBackdrop.style,{position:"absolute",inset:"0",margin:"0",padding:"12px",overflow:"hidden",whiteSpace:"pre-wrap",font:"11px/1.65 monospace",color:C.cyan,opacity:".15",pointerEvents:"none"});
-  if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
-  stage.prepend(mathBackdrop);
-  mathTrack = document.createElement("div");
-  mathBackdrop.append(mathTrack);
-  mathBackdrop.style.whiteSpace = "pre";
-  mathBackdrop.style.zIndex = "1";
-  renderMath();
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(renderMath).observe(stage);
-  else window.addEventListener("resize", renderMath);
+  logMirror = document.createElement("div");
+  logMirror.className = "sticker-log-mirror";
+  logMirror.setAttribute("aria-hidden", "true");
+  logMirror.setAttribute("inert", "");
+  stage.prepend(logMirror);
+
+  // Observe the original log instead of generating a second set of messages.
+  // Coalesce typing and solver updates into a single paint.
+  let pendingMirror = false;
+  const observer = new MutationObserver(() => {
+    if (desktopQuery.matches || pendingMirror) return;
+    pendingMirror = true;
+    requestAnimationFrame(() => {
+      pendingMirror = false;
+      syncLogMirror();
+    });
+  });
+  observer.observe(document.getElementById("log"), {
+    childList: true, subtree: true, characterData: true, attributes: true
+  });
+
   mathStatus = document.createElement("div");
   mathStatus.setAttribute("role","status");
   Object.assign(mathStatus.style,{color:C.cyan,font:"12px/1.5 monospace",padding:"6px 0"});
@@ -155,6 +154,7 @@ function placeCube() {
 function resize() {
   placeCube();
   sizes = { cube: fit(cubeCv), graph: fit(graphCv), hist: fit(histCv), sticker: fit(stickerCv) };
+  syncLogMirror();
   dirty = true;
 }
 
@@ -451,7 +451,6 @@ function frame(now) {
   if (!anim && queue.length) {
     const m = queue.shift();
     anim = { m, t0: now, dur: m % 3 === 1 ? 340 : 230 };
-    mathLog(Cube.MOVE_NAMES[m] + (m % 3 === 1 ? " : 6 × 2-cycles" : " : 3 × 4-cycles"));
     mathProgress();
   }
   if (anim || dirty) {
@@ -511,7 +510,6 @@ function revealNext() {
   const loud = which === metric;
   if (msg.type === "layer") {
     layers[which][msg.depth] = msg.count;
-    mathLog(which.toUpperCase() + ' · L[' + msg.depth + '] = ' + fmt(msg.count));
     mathProgress();
     if (loud) simlog(`  depth ${String(msg.depth).padStart(2)}: ${fmt(msg.count).padStart(9)} new states`);
     dirty = true;
@@ -561,7 +559,6 @@ function solve() {
   if (!path.length) { simlog("\n> already solved, node #0"); return; }
   simlog(`\n> solve: ${path.map(m => Cube.MOVE_NAMES[m]).join(" ")}`);
   simlog(`  ${path.length} moves, each one layer closer: ${path.map((_, i) => path.length - i).join(" → ")} → 0`);
-  mathLog('path: ' + path.map(m => Cube.MOVE_NAMES[m]).join(' '));
   mathProgress();
   path.forEach(doMove);
 }
@@ -660,9 +657,9 @@ async function intro() {
 }
 
 setupUi();
-setupMath();
+setupLogMirror();
 resize();
 stateChanged();
-document.fonts.ready.then(() => { dirty = true; });
+document.fonts.ready.then(() => { syncLogMirror(); dirty = true; });
 requestAnimationFrame(frame);
 intro();

@@ -73,6 +73,7 @@ canvas {
 }
 #hist { aspect-ratio: 4 / 3; }
 .stage { position: relative; }
+.sticker-log-mirror { display: none; }
 #cube { cursor: grab; }
 /* phones: small cube in the sticker graph's top-right corner */
 .stage #cube {
@@ -161,6 +162,40 @@ footer { text-align: center; margin: 16px 0 8px; }
 
 @media (max-width: 760px) {
   body { padding: 6px; font-size: 15px; }
+  #sticker-panel .stage { background: var(--bg); isolation: isolate; }
+  #sticker-panel .stage #stickers {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+  }
+  #sticker-panel .stage #cube { z-index: 2; }
+  .sticker-log-mirror {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 8px;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--green);
+    opacity: .15;
+    pointer-events: none;
+  }
+  .sticker-log-mirror .mirror-cursor,
+  .sticker-log-mirror .mirror-cursor1 {
+    display: inline-block;
+    width: 9px;
+    height: 1em;
+    background: var(--green);
+    vertical-align: bottom;
+  }
+  .sticker-log-mirror .mirror-cursor {
+    animation: blink 0.7s steps(2, start) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sticker-log-mirror .mirror-cursor { animation: none; }
+  }
   main { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   #banner { font-size: 11px; }
   .panel h2 .dim { float: none; display: block; }
