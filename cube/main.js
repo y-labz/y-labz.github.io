@@ -65,7 +65,7 @@ function fit(cv) {
 }
 let sizes = {};
 function resize() {
-  sizes = { cube: fit(cubeCv), graph: fit(graphCv), hist: fit(histCv) };
+  sizes = { cube: fit(cubeCv), graph: fit(graphCv), hist: fit(histCv), sticker: fit(stickerCv) };
   dirty = true;
 }
 
@@ -94,6 +94,17 @@ function moveAngle(m) {
   return [-Math.PI / 2, -Math.PI, Math.PI / 2][m % 3];
 }
 
+// colour of sticker k of slot i (k indexes Cube.SLOT_NORMALS[i])
+function stickerColor(state, i, k) {
+  return FACE_COLOR[Cube.SLOT_NORMALS[state.cp[i]][(k - state.co[i] + 3) % 3].join(",")];
+}
+
+function easedTurn(now) {
+  if (!anim) return null;
+  const t = Math.min(1, (now - anim.t0) / anim.dur);
+  return { m: anim.m, t: t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 };
+}
+
 // draw a cube state centred at (cx, cy); turn = { m, t } animates a layer
 function drawCube(ctx, state, cx, cy, size, turn) {
   const k = size / 3.1;
@@ -116,7 +127,7 @@ function drawCube(ctx, state, cx, cy, size, turn) {
       for (const sg of [-1, 1]) {
         const n = [0, 0, 0]; n[a] = sg;
         const kk = Cube.SLOT_NORMALS[i].findIndex(q => q[0] === n[0] && q[1] === n[1] && q[2] === n[2]);
-        const color = kk < 0 ? null : FACE_COLOR[Cube.SLOT_NORMALS[piece][(kk - tw + 3) % 3].join(",")];
+        const color = kk < 0 ? null : stickerColor(state, i, kk);
         const u = [0, 0, 0], w = [0, 0, 0];
         u[(a + 1) % 3] = 1; w[(a + 2) % 3] = 1;
         const quad = (off, h) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([su, sw]) =>
@@ -178,12 +189,7 @@ function drawCube(ctx, state, cx, cy, size, turn) {
 function drawCubePanel(now) {
   const { w, h } = sizes.cube;
   cubeCtx.clearRect(0, 0, w, h);
-  let turn = null;
-  if (anim) {
-    const t = Math.min(1, (now - anim.t0) / anim.dur);
-    turn = { m: anim.m, t: t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 };
-  }
-  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * 0.74, turn);
+  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * 0.74, easedTurn(now));
 }
 
 //-----------------------------------------------------
@@ -356,10 +362,9 @@ function frame(now) {
     const m = queue.shift();
     anim = { m, t0: now, dur: m % 3 === 1 ? 340 : 230 };
   }
-  if (anim) {
+  if (anim || dirty) {
     drawCubePanel(now);
-  } else if (dirty) {
-    drawCubePanel(now);
+    drawStickerPanel(now);
   }
   if (dirty) {
     dirty = false;

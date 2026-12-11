@@ -72,6 +72,7 @@ canvas {
   touch-action: none;
 }
 #hist { aspect-ratio: 4 / 3; }
+#log-panel { grid-column: 1 / -1; }
 #cube { cursor: grab; }
 #cube:active { cursor: grabbing; }
 #graph { cursor: pointer; }
@@ -113,6 +114,7 @@ button.toggle { color: var(--purple); }
   scrollbar-width: thin;
 }
 #log-panel { display: flex; flex-direction: column; }
+#log-panel #log { flex: none; height: 240px; min-height: 0; }
 
 #cursor, #cursor1 {
   display: inline-block;

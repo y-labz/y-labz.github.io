@@ -42,6 +42,15 @@
         <p class="status" id="status"></p>
       </section>
 
+      <section class="panel" id="sticker-panel">
+        <h2>// the sticker graph <span class="dim">tap a loop to turn it</span></h2>
+        <canvas id="stickers"></canvas>
+        <p class="legend">
+          <span>24 stickers · 6 loops · 48 edges</span>
+          <span class="dim">dashed: D L B, pinned</span>
+        </p>
+      </section>
+
       <section class="panel" id="graph-panel">
         <h2>// you are here <span class="dim">click a neighbour to step</span></h2>
         <canvas id="graph"></canvas>
@@ -76,7 +85,15 @@
           the cube is just finding a path from where you are to one special node.
         </p>
         <p>
-          How big is this graph? We only turn <b>U</b>, <b>R</b> and <b>F</b>, so the
+          A second, much smaller graph hides in the same cube, made of
+          <b>stickers</b>. Each layer has a ring of 8 stickers round its edge; draw each
+          ring as a loop, and every sticker sits where two loops cross. That is
+          24 vertices and 48 edges, each vertex with exactly 4 neighbours. A turn slides
+          one loop two places along itself and spins that face's own 4 stickers. The
+          three dashed loops run through the corner we keep still, so they never turn.
+        </p>
+        <p>
+          Back to the big <b>state graph</b>. How big is it? We only turn <b>U</b>, <b>R</b> and <b>F</b>, so the
           down-back-left corner never moves and holds the cube still in space. The other
           7 corners can go into their places in 7! = 5,040 ways and each can be twisted
           3 ways, except the last, whose twist is forced. That gives
@@ -112,6 +129,7 @@
 
     <script src="../js/terminal.js"></script>
     <script src="cube.js"></script>
+    <script src="stickers.js"></script>
     <script src="main.js"></script>
   </body>
 </html>
