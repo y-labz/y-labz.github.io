@@ -44,12 +44,38 @@ const MAX_DEPTH = { htm: 11, qtm: 14 };
 let metric = "htm";
 let logScale = false;
 let solveAfterBfs = false;
-let mathStatus, mathBackdrop;
-const mathLines = ["|V| = 24 · |E| = 48", "7! × 3^6 = 3,674,160", "G = <U,R,F>"];
+let mathStatus, mathBackdrop, mathTrack, mathScroll;
+const mathFacts = [
+  "|V| = 24 · |E| = 48", "7! × 3^6 = 3,674,160", "G = <U,R,F>",
+  "deg(v) = 4 · 2|E| = 4|V|", "6 loops × 8 = 2 × 24",
+  "U^4 = R^4 = F^4 = e", "P^T P = I", "P ∈ {0,1}^(24×24)",
+  "x' = P x", "HTM: deg(g) = 9", "QTM: deg(g) = 6",
+  "d(e,e) = 0", "L_d = {g : d(e,g) = d}", "Σ |L_d| = |G|",
+  "diam(HTM) = 11", "diam(QTM) = 14",
+  "d(g,h) = d(h,g)", "d(g,h) ≤ d(g,k)+d(k,h)"
+];
+const mathLines = [];
+function renderMath() {
+  if (!mathTrack) return;
+  const rows = Math.ceil(mathBackdrop.clientHeight / 18) + 2;
+  const lines = mathFacts.concat(mathLines);
+  const count = Math.max(rows, lines.length);
+  const block = document.createElement("div");
+  block.textContent = Array.from({length:count}, (_,i) => lines[i % lines.length]).join("\n") + "\n";
+  mathTrack.replaceChildren(block, block.cloneNode(true));
+  const height = block.getBoundingClientRect().height;
+  if (!height) return;
+  const offset = mathScroll ? (Number(mathScroll.currentTime) || 0) * .012 % height : 0;
+  if (mathScroll) mathScroll.cancel();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && mathTrack.animate) {
+    mathScroll = mathTrack.animate([{transform:"translateY(0)"},{transform:"translateY(-"+height+"px)"}], {duration:height/.012,iterations:Infinity,easing:"linear"});
+    mathScroll.currentTime = offset/.012;
+  }
+}
 function mathLog(line) {
   mathLines.push(line);
-  if (mathLines.length > 12) mathLines.shift();
-  if (mathBackdrop) mathBackdrop.textContent = mathLines.join("\n");
+  if (mathLines.length > 32) mathLines.shift();
+  renderMath();
 }
 function mathProgress() {
   if (!mathStatus) return;
@@ -68,7 +94,13 @@ function setupMath() {
   Object.assign(mathBackdrop.style,{position:"absolute",inset:"0",margin:"0",padding:"12px",overflow:"hidden",whiteSpace:"pre-wrap",font:"11px/1.65 monospace",color:C.cyan,opacity:".15",pointerEvents:"none"});
   if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
   stage.prepend(mathBackdrop);
-  mathBackdrop.textContent = mathLines.join("\n");
+  mathTrack = document.createElement("div");
+  mathBackdrop.append(mathTrack);
+  mathBackdrop.style.whiteSpace = "pre";
+  mathBackdrop.style.zIndex = "1";
+  renderMath();
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(renderMath).observe(stage);
+  else window.addEventListener("resize", renderMath);
   mathStatus = document.createElement("div");
   mathStatus.setAttribute("role","status");
   Object.assign(mathStatus.style,{color:C.cyan,font:"12px/1.5 monospace",padding:"6px 0"});
