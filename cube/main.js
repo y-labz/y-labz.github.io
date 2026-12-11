@@ -189,7 +189,7 @@ function drawCube(ctx, state, cx, cy, size, turn) {
 function drawCubePanel(now) {
   const { w, h } = sizes.cube;
   cubeCtx.clearRect(0, 0, w, h);
-  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * 0.74, easedTurn(now));
+  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * 0.8, easedTurn(now));
 }
 
 //-----------------------------------------------------

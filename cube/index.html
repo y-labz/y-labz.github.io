@@ -30,25 +30,23 @@
     </header>
 
     <main>
-      <section class="panel" id="cube-panel">
-        <h2>// the cube <span class="dim">drag to look around</span></h2>
-        <canvas id="cube"></canvas>
-        <div class="moves" id="moves"></div>
-        <div class="actions">
-          <button id="btn-random" title="Jump to a uniformly random node of the graph">random state</button>
-          <button id="btn-solve" title="Walk downhill to solved along a shortest path">solve</button>
+      <section class="panel" id="sticker-panel">
+        <h2>// the cube as a graph <span class="dim">tap a loop to turn it</span></h2>
+        <div class="stage">
+          <canvas id="stickers"></canvas>
+          <canvas id="cube" title="drag to look around"></canvas>
+        </div>
+        <div class="actions main-actions">
+          <button id="btn-random" class="primary" title="Jump to a uniformly random node of the graph">random state</button>
+          <button id="btn-solve" class="primary" title="Walk downhill to solved along a shortest path">solve</button>
           <button id="btn-reset">reset</button>
         </div>
-        <p class="status" id="status"></p>
-      </section>
-
-      <section class="panel" id="sticker-panel">
-        <h2>// the sticker graph <span class="dim">tap a loop to turn it</span></h2>
-        <canvas id="stickers"></canvas>
+        <div class="moves" id="moves"></div>
         <p class="legend">
           <span>24 stickers · 6 loops · 48 edges</span>
           <span class="dim">dashed: D L B, pinned</span>
         </p>
+        <p class="status" id="status"></p>
       </section>
 
       <section class="panel" id="graph-panel">

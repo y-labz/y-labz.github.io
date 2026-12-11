@@ -104,7 +104,8 @@ const StickerGraph = (() => {
   function draw(ctx, w, h, state, turn) {
     ctx.clearRect(0, 0, w, h);
     const W = Math.min(w, h);
-    const k = W / 3.3, cx = w / 2, cy = h / 2 + W * 0.04;
+    // leave the top-right corner free for the small 3D cube
+    const k = W / 3.45, cx = w * 0.46, cy = h * 0.56;
     frame = { cx, cy, k };
     const X = p => [cx + p[0] * k, cy + p[1] * k];
     const font = Math.max(11, Math.round(W * 0.032));
