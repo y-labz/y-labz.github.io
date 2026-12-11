@@ -20,6 +20,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://y-labz.github.io/maze/preview.jpg" />
 
+    <link rel="stylesheet" href="../css/terminus.css" />
     <style>
     body {
       margin: 8px;
@@ -67,14 +68,6 @@
       display: inline;
     }
 
-    @font-face {
-      font-family: 'font0';
-      src: url('../fonts/TerminusTTF-4.49.3.woff2') format('woff2');
-      /* src: url('../fonts/TerminusTTF-Bold-4.49.3.woff2') format('woff2'); */
-      font-weight: normal; /* Regular (400), Bold (700) */
-      font-style: normal;
-      font-display: swap; /* This shows fallback text immediately */
-    }
 
     #cursor {
       display: inline-block;
@@ -101,6 +94,8 @@
   </head>
 
   <body>
+    <script src="../js/terminal.js"></script>
+    <script src="../js/reload-on-resize.js"></script>
     <script src="maze.js"></script>
   </body>
 </html>

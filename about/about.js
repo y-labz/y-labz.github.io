@@ -17,47 +17,10 @@ const banner = `
 `;
 
 const quote = getQuote();
-const logWindow = document.getElementById("log");
+terminal.cursorChar = "█";
 
 //-----------------------------------------------------
-async function simlog(message) {
-  const cursor = document.getElementById("cursor");
-  // simply put the message above the cursor
-  const logLine = document.createElement('div');
-  logLine.textContent = message;
-  logLine.style.whiteSpace = "pre-wrap";
-  // logLine.style.whiteSpace = "nowrap";
-  if (cursor && logWindow.contains(cursor)) {
-    logWindow.insertBefore(logLine, cursor);
-  } else {
-    logWindow.appendChild(logLine);
-  }
-  logWindow.scrollTop = logWindow.scrollHeight;
-};
-
-async function simloga(message, url) {
-  const cursor = document.getElementById("cursor");
-  // simply put the message above the cursor
-  const logLine = document.createElement('a');
-  const wrap = document.createElement('div');
-  logLine.href = url;
-  logLine.textContent = message;
-  logLine.style.whiteSpace = "pre-wrap";
-  // logLine.style.whiteSpace = "nowrap";
-  logLine.target = '_blank'; // New tab
-  wrap.appendChild(logLine);
-
-  if (cursor && logWindow.contains(cursor)) {
-    logWindow.insertBefore(wrap, cursor);
-  } else {
-    logWindow.appendChild(wrap);
-  }
-  logWindow.scrollTop = logWindow.scrollHeight;
-};
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+let spinInterval;
 
 function spin() {
   const bar = document.getElementById('statusbar');
@@ -72,16 +35,8 @@ function spin() {
 }
 
 //-----------------------------------------------------
-function refreshCursor() {
-  const cursorOld = document.getElementById("cursor");
-  if (cursorOld) cursorOld.remove();
-  const cursorNew = document.createElement('div');
-  cursorNew.id = "cursor";
-  cursorNew.textContent = "█";
-  logWindow.appendChild(cursorNew);
-}
-
 async function main() {
+  const logWindow = document.getElementById("log");
   // add banner here
   const ban = document.createElement('div');
   ban.id = "banner";

@@ -1,0 +1,8 @@
+/* Terminus pixel font, used as 'font0' on the terminal-style pages */
+@font-face {
+  font-family: 'font0';
+  src: url('../fonts/TerminusTTF-4.49.3.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap; /* show fallback text until the font arrives */
+}
