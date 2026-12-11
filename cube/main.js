@@ -64,7 +64,33 @@ function fit(cv) {
   return { w, h };
 }
 let sizes = {};
+// Phones get one panel: the sticker graph with a small cube in its corner.
+// Desktops get the cube in its own panel beside the sticker graph.
+const desktopQuery = window.matchMedia("(min-width: 761px)");
+let desktopLayout = null;
+function placeCube() {
+  const desk = desktopQuery.matches;
+  if (desk === desktopLayout) return;
+  desktopLayout = desk;
+  const cubePanel = document.getElementById("cube-panel");
+  const stickerPanel = document.getElementById("sticker-panel");
+  const parts = ["moves", "status"].map(id => document.getElementById(id));
+  const actions = document.querySelector(".main-actions");
+  const legend = stickerPanel.querySelector(".legend");
+  if (desk) {
+    cubePanel.append(cubeCv, parts[0], actions, parts[1]);
+  } else {
+    stickerPanel.querySelector(".stage").append(cubeCv);
+    stickerPanel.insertBefore(actions, legend);
+    stickerPanel.insertBefore(parts[0], legend);
+    stickerPanel.append(parts[1]);
+  }
+  document.getElementById("sticker-title").textContent =
+    desk ? "// the sticker graph" : "// the cube as a graph";
+}
+
 function resize() {
+  placeCube();
   sizes = { cube: fit(cubeCv), graph: fit(graphCv), hist: fit(histCv), sticker: fit(stickerCv) };
   dirty = true;
 }
@@ -189,7 +215,7 @@ function drawCube(ctx, state, cx, cy, size, turn) {
 function drawCubePanel(now) {
   const { w, h } = sizes.cube;
   cubeCtx.clearRect(0, 0, w, h);
-  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * 0.8, easedTurn(now));
+  drawCube(cubeCtx, cur, w / 2, h / 2, Math.min(w, h) * (desktopLayout ? 0.74 : 0.8), easedTurn(now));
 }
 
 //-----------------------------------------------------
