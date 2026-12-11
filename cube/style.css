@@ -73,14 +73,18 @@ canvas {
 }
 #hist { aspect-ratio: 4 / 3; }
 .stage { position: relative; }
-#cube {
+#cube { cursor: grab; }
+/* phones: small cube in the sticker graph's top-right corner */
+.stage #cube {
   position: absolute;
   top: 0;
   right: 0;
   width: 32%;
   background: transparent;
-  cursor: grab;
 }
+#cube-panel { display: none; }
+#log-panel { grid-column: 1 / -1; }
+#log-panel #log { flex: none; height: 240px; min-height: 0; }
 #cube:active { cursor: grabbing; }
 #graph { cursor: pointer; }
 
@@ -148,6 +152,12 @@ button.primary:hover { color: var(--bg); background: var(--cyan); border-color: 
 .notes p { margin: 0 0 10px; max-width: 80ch; }
 
 footer { text-align: center; margin: 16px 0 8px; }
+
+@media (min-width: 761px) {
+  #cube-panel { display: block; }
+  #cube-panel .moves { margin-top: 10px; }
+  #cube-panel .main-actions #btn-reset { margin-left: 0; }
+}
 
 @media (max-width: 760px) {
   body { padding: 6px; font-size: 15px; }
