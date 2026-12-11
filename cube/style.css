@@ -72,8 +72,15 @@ canvas {
   touch-action: none;
 }
 #hist { aspect-ratio: 4 / 3; }
-#log-panel { grid-column: 1 / -1; }
-#cube { cursor: grab; }
+.stage { position: relative; }
+#cube {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 32%;
+  background: transparent;
+  cursor: grab;
+}
 #cube:active { cursor: grabbing; }
 #graph { cursor: pointer; }
 
@@ -97,6 +104,18 @@ button {
 button:hover { border-color: var(--cyan); color: var(--cyan); }
 button:disabled { opacity: 0.4; cursor: default; }
 button.toggle { color: var(--purple); }
+.main-actions button { padding: 8px 14px; }
+button.primary {
+  color: var(--bg);
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 10px #9ECE6A66;
+}
+button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+#btn-solve.primary { background: var(--orange); border-color: var(--orange); box-shadow: 0 0 10px #FF9E6466; }
+#btn-solve.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.main-actions { margin-top: 10px; }
+.main-actions #btn-reset { margin-left: auto; }
 .moves button { padding: 6px 0; }
 
 .status { margin: 8px 0 0; color: var(--dim); min-height: 2.7em; white-space: pre-wrap; }
@@ -114,7 +133,6 @@ button.toggle { color: var(--purple); }
   scrollbar-width: thin;
 }
 #log-panel { display: flex; flex-direction: column; }
-#log-panel #log { flex: none; height: 240px; min-height: 0; }
 
 #cursor, #cursor1 {
   display: inline-block;
