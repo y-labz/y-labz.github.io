@@ -44,29 +44,7 @@ const MAX_DEPTH = { htm: 11, qtm: 14 };
 let metric = "htm";
 let logScale = false;
 let solveAfterBfs = false;
-let mathStatus, logMirror;
-
-// Mirror the actual terminal, including its typewriter output, on phones only.
-function syncLogMirror() {
-  if (!logMirror || desktopQuery.matches) return;
-  const source = document.getElementById("log");
-  const fragment = document.createDocumentFragment();
-  for (const child of source.childNodes) {
-    const copy = child.cloneNode(true);
-    if (copy.nodeType === 1) {
-      // The shared terminal must remain the only owner of cursor IDs.
-      for (const el of [copy, ...copy.querySelectorAll("[id]")]) {
-        if (el.id === "cursor" || el.id === "cursor1") {
-          el.classList.add("mirror-" + el.id);
-        }
-        el.removeAttribute("id");
-      }
-    }
-    fragment.appendChild(copy);
-  }
-  logMirror.replaceChildren(fragment);
-  logMirror.scrollTop = logMirror.scrollHeight;
-}
+let mathStatus;
 function mathProgress() {
   if (!mathStatus) return;
   const n = layers.htm.reduce((a,b)=>a+b,0);
@@ -77,29 +55,8 @@ function mathProgress() {
   if (mathStatus.textContent !== label) mathStatus.textContent = label;
   document.getElementById("btn-solve").textContent = solveAfterBfs ? "building map…" : "solve";
 }
-function setupLogMirror() {
+function setupProgress() {
   const stage = document.querySelector("#sticker-panel .stage");
-  logMirror = document.createElement("div");
-  logMirror.className = "sticker-log-mirror";
-  logMirror.setAttribute("aria-hidden", "true");
-  logMirror.setAttribute("inert", "");
-  stage.prepend(logMirror);
-
-  // Observe the original log instead of generating a second set of messages.
-  // Coalesce typing and solver updates into a single paint.
-  let pendingMirror = false;
-  const observer = new MutationObserver(() => {
-    if (desktopQuery.matches || pendingMirror) return;
-    pendingMirror = true;
-    requestAnimationFrame(() => {
-      pendingMirror = false;
-      syncLogMirror();
-    });
-  });
-  observer.observe(document.getElementById("log"), {
-    childList: true, subtree: true, characterData: true, attributes: true
-  });
-
   mathStatus = document.createElement("div");
   mathStatus.setAttribute("role","status");
   Object.assign(mathStatus.style,{color:C.cyan,font:"12px/1.5 monospace",padding:"6px 0"});
@@ -154,7 +111,6 @@ function placeCube() {
 function resize() {
   placeCube();
   sizes = { cube: fit(cubeCv), graph: fit(graphCv), hist: fit(histCv), sticker: fit(stickerCv) };
-  syncLogMirror();
   dirty = true;
 }
 
@@ -657,9 +613,9 @@ async function intro() {
 }
 
 setupUi();
-setupLogMirror();
+setupProgress();
 resize();
 stateChanged();
-document.fonts.ready.then(() => { syncLogMirror(); dirty = true; });
+document.fonts.ready.then(() => { dirty = true; });
 requestAnimationFrame(frame);
 intro();
