@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-78TW3CD373"></script>
+    <script src="../js/gtag.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Pocket Cube is a Graph</title>
+    <meta name="description" content="A 2x2 cube as a graph: 3,674,160 states, BFS from solved, God's number 11 and shortest-path solving">
+    <meta name="theme-color" content="#1F2335">
+    <link rel="icon" href="../icon/rocket.svg" type="image/svg+xml" />
+    <link rel="preload" href="../fonts/TerminusTTF-4.49.3.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+
+    <!-- Open Graph for social media preview -->
+    <meta property="og:title" content="The Pocket Cube is a Graph by y-labz" />
+    <meta property="og:description" content="Every 2x2 position is a node, every turn an edge. Run BFS over all 3,674,160 states in your browser." />
+    <meta property="og:url" content="https://y-labz.github.io/cube/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://y-labz.github.io/cube/preview.jpg" />
+
+    <link rel="stylesheet" href="../css/terminus.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header>
+      <pre id="banner"></pre>
+      <p class="tagline">every position is a node · every turn is an edge</p>
+    </header>
+
+    <main>
+      <section class="panel" id="cube-panel">
+        <h2>// the cube <span class="dim">drag to look around</span></h2>
+        <canvas id="cube"></canvas>
+        <div class="moves" id="moves"></div>
+        <div class="actions">
+          <button id="btn-random" title="Jump to a uniformly random node of the graph">random state</button>
+          <button id="btn-solve" title="Walk downhill to solved along a shortest path">solve</button>
+          <button id="btn-reset">reset</button>
+        </div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="panel" id="graph-panel">
+        <h2>// you are here <span class="dim">click a neighbour to step</span></h2>
+        <canvas id="graph"></canvas>
+        <p class="legend">
+          <span class="g">● closer to solved</span>
+          <span class="y">● same distance</span>
+          <span class="r">● farther</span>
+        </p>
+      </section>
+
+      <section class="panel" id="hist-panel">
+        <h2>// the whole graph, layer by layer</h2>
+        <canvas id="hist"></canvas>
+        <div class="actions">
+          <button id="btn-bfs">run BFS</button>
+          <button id="btn-metric" class="toggle">metric: half turns</button>
+          <button id="btn-scale" class="toggle">scale: linear</button>
+        </div>
+      </section>
+
+      <section class="panel" id="log-panel">
+        <h2>// log</h2>
+        <div id="log"></div>
+      </section>
+
+      <section class="panel notes" id="notes">
+        <h2>// the hidden graph</h2>
+        <p>
+          Pick up a scrambled pocket cube. Every way its stickers can be arranged is a
+          <b>node</b>. Every face turn takes you from one node to another, so it is an
+          <b>edge</b>. Every turn can be undone, so the edges go both ways. Solving
+          the cube is just finding a path from where you are to one special node.
+        </p>
+        <p>
+          How big is this graph? We only turn <b>U</b>, <b>R</b> and <b>F</b>, so the
+          down-back-left corner never moves and holds the cube still in space. The other
+          7 corners can go into their places in 7! = 5,040 ways and each can be twisted
+          3 ways, except the last, whose twist is forced. That gives
+          5,040 × 3<sup>6</sup> = <b>3,674,160</b> nodes, each with 9 edges
+          (U, U2, U', R, R2, R', F, F2, F').
+        </p>
+        <p>
+          Mathematicians call this a <b>Cayley graph</b>: the nodes are the elements of
+          the cube's group and the edges are its generators. It looks the same from every
+          node, so "solved" is not special to the graph, only to us.
+        </p>
+        <p>
+          <b>Breadth-first search</b> explores it like a ripple. Start at solved, visit
+          all 9 neighbours, then all of theirs, one layer at a time. Layer <i>d</i> holds
+          exactly the positions that need <i>d</i> moves. The last layer is depth
+          <b>11</b>: no position needs more, and only 2,644 need that many. That number
+          is <b>God's number</b> for the 2×2. Counting a half turn as two moves, it is 14.
+        </p>
+        <p>
+          Once BFS has labelled every node with its distance, solving is easy: from any
+          node, step to a neighbour one layer closer, and repeat. That is always a
+          shortest solution. The map is the solver.
+        </p>
+        <p class="dim">
+          The <a href="../maze/">maze</a> was a graph too, carved with depth-first search.
+          Here the graph is given and we flood it breadth-first. Everything runs in your
+          browser, in a web worker, in well under a second.
+        </p>
+      </section>
+    </main>
+
+    <footer><a href="../">← y-labz</a></footer>
+
+    <script src="../js/terminal.js"></script>
+    <script src="cube.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
