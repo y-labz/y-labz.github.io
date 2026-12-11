@@ -53,7 +53,7 @@ function mathProgress() {
     : bfsState.htm === "running" ? "BFS · " + fmt(n) + " / " + fmt(Cube.N)
     : dist.htm ? "Distance to solved: " + dist.htm[curIdx] + " moves" : "Ready";
   if (mathStatus.textContent !== label) mathStatus.textContent = label;
-  document.getElementById("btn-solve").textContent = solveAfterBfs ? "building map…" : "solve";
+  document.getElementById("btn-solve").textContent = solveAfterBfs ? "thinking…" : "solve";
 }
 function setupProgress() {
   const stage = document.querySelector("#sticker-panel .stage");
