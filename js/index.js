@@ -5,7 +5,7 @@
 //-----------------------------------------------------
 const pages = [
   { path: "cube", title: "The Pocket Cube is a Graph",
-    desc: "A 2x2 cube as a graph: 3,674,160 states, BFS from solved, God's number 11 and shortest-path solving" },
+    desc: "A 2x2 cube as two graphs: 24 stickers on 6 loops, and 3,674,160 states flooded by BFS (God's number 11)" },
   { path: "desk-sports", title: "Desk Sports",
     desc: "A webcam hand gesture game to move your arms and relax your shoulders at the desk" },
   { path: "ascii", title: "Chinese ASCII Art",
