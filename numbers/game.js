@@ -10,7 +10,8 @@ const banner = `
    ░▒▓█▓▒░   ░▒▓████████▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓███████▓▒░░▒▓████████▓▒░ 
 `;
 const quote = "Young man, in mathematics you don't understand things. You just get used to them. (John von Neumann)";
-const delacy = 40; //for fancy log
+terminal.typeDelay = 40;
+terminal.maxLines = 200;
 const minL = Math.min(window.innerWidth, window.innerHeight);
 const maxL = Math.max(window.innerWidth, window.innerHeight);
 //body margin 4, div margin 4, border-box excluded border 2
@@ -77,98 +78,6 @@ const ctx = canvas.getContext('2d');
 const slider = document.getElementById('fancySwitch');
 let lineFlag = false;
 slider.checked = false;
-
-//-----------------------------------------------------
-function simlog(message) {
-  const logWindow = document.getElementById("log");
-  const cursor = document.getElementById("cursor");
-  // simply put the message above the cursor
-  const logLine = document.createElement('div');
-  logLine.textContent = message;
-  logLine.style.whiteSpace = "pre-wrap";
-  // logLine.style.whiteSpace = "nowrap";
-  logWindow.insertBefore(logLine, cursor);
-  logWindow.scrollTop = logWindow.scrollHeight;
-  // 💅 Trim to last 100 logs
-  while (logWindow.children.length > 200) {
-    logWindow.removeChild(logWindow.firstChild); // remove oldest
-  }
-};
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function typeText(baseSpeed, el, txt) {
-  return new Promise(resolve => {
-    const speedCycle = [1, 0.5, 1.5, 2, 0.1, 3]; //config
-    let cycleIndex = 0;
-    let delay = baseSpeed;
-    function typeChar(i) {
-      if (i < txt.length) {
-        el.textContent += txt[i];
-        if (txt[i] === " ") {
-          delay = 10;
-        } else {
-          delay = baseSpeed * speedCycle[cycleIndex];
-        };
-        cycleIndex = (cycleIndex + 1) % speedCycle.length;
-        setTimeout(() => typeChar(i + 1), delay);
-      } else {
-        resolve(); // Done typing
-      }
-    }
-    typeChar(0);
-  });
-}
-
-// a fancy animated log function
-async function mylog(message) {
-  const logWindow = document.getElementById("log");
-  //remove old blinking cursor
-  const cursorOld = document.getElementById("cursor");
-  if (cursorOld) cursorOld.remove();
-
-  //add empty logline and non blinking cursor leader
-  const logLine = document.createElement('div');
-  const logLead = document.createElement('div');
-  logLead.id = "cursor1";
-  logWindow.append(logLine, logLead);
-
-  //now loop over the message and feed that logline
-  logLine.style.whiteSpace = "pre-wrap";
-  logLine.style.display = "inline";
-  await typeText(delacy, logLine, message);
-
-  //WAIT util whole line done, remove cursor tail
-  logLead.remove();
-  logLine.style.removeProperty("display");
-  //put new blinking cursor in the new line
-  cursorNew = document.createElement('div');
-  cursorNew.id = "cursor";
-  logWindow.appendChild(cursorNew);
-
-  logWindow.scrollTop = logWindow.scrollHeight;
-};
-
-// solution:
-let logQueue = [];
-let isLogging = false;
-
-async function processLogQueue() {
-  if (isLogging) return;
-  isLogging = true;
-  while (logQueue.length > 0) {
-    const msg = logQueue.shift();
-    await mylog(msg); // waits for full animation before next one
-  }
-  isLogging = false;
-}
-
-async function queueLog(message) {
-  logQueue.push(message);
-  await processLogQueue();
-}
 
 //-----------------------------------------------------
 function toCanvas(z) {

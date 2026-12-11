@@ -5,7 +5,6 @@
     <script src="../js/gtag.js"></script>
 
     <meta charset="UTF-8" />
-    <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0" /> -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 
     <title>Complex Iteration: f(z) = z² + c</title>
@@ -22,6 +21,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://y-labz.github.io/numbers/preview.jpg" />
 
+    <link rel="stylesheet" href="../css/terminus.css" />
     <style>
     body {
       margin: 4px;
@@ -73,13 +73,6 @@
       line-height: 1;
     }
 
-    @font-face {
-      font-family: 'font0';
-      src: url('../fonts/TerminusTTF-4.49.3.woff2') format('woff2');
-      font-weight: normal; /* Regular (400), Bold (700) */
-      font-style: normal;
-      font-display: swap; /* This shows fallback text immediately */
-    }
 
     #cursor, #cursor1 {
       display: inline-block;
@@ -155,6 +148,8 @@
       <label for="fancySwitch" class="fancy-slider"></label>
     </div>
 
+    <script src="../js/terminal.js"></script>
+    <script src="../js/reload-on-resize.js"></script>
     <script src="game.js"></script>
 
   </body>

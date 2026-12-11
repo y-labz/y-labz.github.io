@@ -85,6 +85,4 @@ function prevPage() {
 loadAndPrepareColumns("raw.txt");
 // document.fonts.ready.then(() => { loadAndPrepareColumns("raw.txt"); });
 
-//refresh on resize
-window.addEventListener('resize', () => location.reload());
 

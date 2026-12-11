@@ -10,7 +10,7 @@ const maxL = Math.max(window.innerWidth, window.innerHeight);
 //body margin 8, div margin 8, border-box excluded border2
 const conL = minL - 32; //container length
 const logL = maxL - 32 - conL - 16; //log div length
-const delay0 = 50; //for fancy log
+terminal.typeDelay = 50;
 // config maze
 const rows = 10;
 const cols = 10;
@@ -211,94 +211,6 @@ function animateLightcycle() {
 }
 
 //-----------------------------------------------------
-function simlog(message) {
-  const logWindow = document.getElementById("log");
-  const cursor = document.getElementById("cursor");
-  // simply put the message above the cursor
-  const logLine = document.createElement('div');
-  logLine.textContent = message;
-  logLine.style.whiteSpace = "pre-wrap";
-  // logLine.style.whiteSpace = "nowrap";
-  logWindow.insertBefore(logLine, cursor);
-  logWindow.scrollTop = logWindow.scrollHeight;
-};
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function typeText(baseSpeed, el, txt) {
-  return new Promise(resolve => {
-    const speedCycle = [1, 0.5, 1.5, 2, 0.1, 3]; //config
-    let cycleIndex = 0;
-    let delay = baseSpeed;
-    function typeChar(i) {
-      if (i < txt.length) {
-        el.textContent += txt[i];
-        if (txt[i] === " ") {
-          delay = 10;
-        } else {
-          delay = baseSpeed * speedCycle[cycleIndex];
-        };
-        cycleIndex = (cycleIndex + 1) % speedCycle.length;
-        setTimeout(() => typeChar(i + 1), delay);
-      } else {
-        resolve(); // Done typing
-      }
-    }
-    typeChar(0);
-  });
-}
-
-// a fancy animated log function
-async function mylog(message) {
-  const logWindow = document.getElementById("log");
-  //remove old blinking cursor
-  const cursorOld = document.getElementById("cursor");
-  if (cursorOld) cursorOld.remove();
-
-  //add empty logline and non blinking cursor leader
-  const logLine = document.createElement('div');
-  const logLead = document.createElement('div');
-  logLead.id = "cursor1";
-  logWindow.append(logLine, logLead);
-
-  //now loop over the message and feed that logline
-  logLine.style.whiteSpace = "pre-wrap";
-  logLine.style.display = "inline";
-  await typeText(delay0, logLine, message);
-
-  //WAIT util whole line done, remove cursor tail
-  logLead.remove();
-  logLine.style.removeProperty("display");
-  //put new blinking cursor in the new line
-  cursorNew = document.createElement('div');
-  cursorNew.id = "cursor";
-  logWindow.appendChild(cursorNew);
-
-  logWindow.scrollTop = logWindow.scrollHeight;
-};
-
-// solution:
-let logQueue = [];
-let isLogging = false;
-
-async function processLogQueue() {
-  if (isLogging) return;
-  isLogging = true;
-  while (logQueue.length > 0) {
-    const msg = logQueue.shift();
-    await mylog(msg); // waits for full animation before next one
-  }
-  isLogging = false;
-}
-
-async function queueLog(message) {
-  logQueue.push(message);
-  await processLogQueue();
-}
-
-//-----------------------------------------------------
 async function initDrawGrid() {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -390,6 +302,4 @@ function loop() {
 
 main();
 
-// Optional: reload on resize (to rebuild layout)
-// window.addEventListener('resize', () => location.reload());
 
