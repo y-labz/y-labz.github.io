@@ -44,6 +44,37 @@ const MAX_DEPTH = { htm: 11, qtm: 14 };
 let metric = "htm";
 let logScale = false;
 let solveAfterBfs = false;
+let mathStatus, mathBackdrop;
+const mathLines = ["|V| = 24 · |E| = 48", "7! × 3^6 = 3,674,160", "G = <U,R,F>"];
+function mathLog(line) {
+  mathLines.push(line);
+  if (mathLines.length > 12) mathLines.shift();
+  if (mathBackdrop) mathBackdrop.textContent = mathLines.join("\n");
+}
+function mathProgress() {
+  if (!mathStatus) return;
+  const n = layers.htm.reduce((a,b)=>a+b,0);
+  const label = solveAfterBfs ? "Building distance map · " + fmt(n) + " / " + fmt(Cube.N)
+    : anim ? "Turning " + Cube.MOVE_NAMES[anim.m] + " · " + queue.length + " queued"
+    : bfsState.htm === "running" ? "BFS · " + fmt(n) + " / " + fmt(Cube.N)
+    : dist.htm ? "Distance to solved: " + dist.htm[curIdx] + " moves" : "Ready";
+  if (mathStatus.textContent !== label) mathStatus.textContent = label;
+  document.getElementById("btn-solve").textContent = solveAfterBfs ? "building map…" : "solve";
+}
+function setupMath() {
+  const stage = document.querySelector("#sticker-panel .stage");
+  mathBackdrop = document.createElement("pre");
+  mathBackdrop.setAttribute("aria-hidden","true");
+  Object.assign(mathBackdrop.style,{position:"absolute",inset:"0",margin:"0",padding:"12px",overflow:"hidden",whiteSpace:"pre-wrap",font:"11px/1.65 monospace",color:C.cyan,opacity:".15",pointerEvents:"none"});
+  if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
+  stage.prepend(mathBackdrop);
+  mathBackdrop.textContent = mathLines.join("\n");
+  mathStatus = document.createElement("div");
+  mathStatus.setAttribute("role","status");
+  Object.assign(mathStatus.style,{color:C.cyan,font:"12px/1.5 monospace",padding:"6px 0"});
+  stage.after(mathStatus);
+  mathProgress();
+}
 let shown = [];          // animated bar heights (0..1)
 
 //-----------------------------------------------------
@@ -362,6 +393,7 @@ function drawHistPanel() {
 //-----------------------------------------------------
 // status line
 function updateStatus() {
+  mathProgress();
   const dh = dist.htm ? dist.htm[curIdx] : "?";
   const dq = dist.qtm ? dist.qtm[curIdx] : "?";
   document.getElementById("status").textContent =
@@ -387,6 +419,8 @@ function frame(now) {
   if (!anim && queue.length) {
     const m = queue.shift();
     anim = { m, t0: now, dur: m % 3 === 1 ? 340 : 230 };
+    mathLog(Cube.MOVE_NAMES[m] + (m % 3 === 1 ? " : 6 × 2-cycles" : " : 3 × 4-cycles"));
+    mathProgress();
   }
   if (anim || dirty) {
     drawCubePanel(now);
@@ -410,12 +444,16 @@ let worker = null;
 function runBfs(which) {
   if (bfsState[which] !== "idle") return;
   bfsState[which] = "running";
+  mathProgress();
   if (!worker) {
     try {
       worker = new Worker("bfs-worker.js");
     } catch (err) {
       simlog("! web workers are blocked here (open the page over http, not file://)");
       bfsState[which] = "idle";
+      solveAfterBfs = false;
+      mathProgress();
+      mathStatus.textContent = "BFS unavailable: worker could not start";
       return;
     }
     worker.onmessage = onWorker;
@@ -441,6 +479,8 @@ function revealNext() {
   const loud = which === metric;
   if (msg.type === "layer") {
     layers[which][msg.depth] = msg.count;
+    mathLog(which.toUpperCase() + ' · L[' + msg.depth + '] = ' + fmt(msg.count));
+    mathProgress();
     if (loud) simlog(`  depth ${String(msg.depth).padStart(2)}: ${fmt(msg.count).padStart(9)} new states`);
     dirty = true;
     setTimeout(revealNext, loud ? (msg.depth < 3 ? 260 : 380) : 0);
@@ -470,6 +510,7 @@ function revealNext() {
 function solve() {
   if (!dist.htm) {
     solveAfterBfs = true;
+    mathProgress();
     simlog("\n> solve needs the distance map first, running BFS");
     runBfs("htm");
     return;
@@ -488,6 +529,8 @@ function solve() {
   if (!path.length) { simlog("\n> already solved, node #0"); return; }
   simlog(`\n> solve: ${path.map(m => Cube.MOVE_NAMES[m]).join(" ")}`);
   simlog(`  ${path.length} moves, each one layer closer: ${path.map((_, i) => path.length - i).join(" → ")} → 0`);
+  mathLog('path: ' + path.map(m => Cube.MOVE_NAMES[m]).join(' '));
+  mathProgress();
   path.forEach(doMove);
 }
 
@@ -585,6 +628,7 @@ async function intro() {
 }
 
 setupUi();
+setupMath();
 resize();
 stateChanged();
 document.fonts.ready.then(() => { dirty = true; });
