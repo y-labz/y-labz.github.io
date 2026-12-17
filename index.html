@@ -20,17 +20,19 @@
     <meta property="og:image" content="https://y-labz.github.io/icon/preview.jpg" />
 
     <link rel="stylesheet" href="css/terminus.css" />
-    <script src="js/retro.js"></script>
+    <script src="js/retro.js" data-reload="reroll"></script>
     <script>
       // A wide screen gets the terminal window. A phone gets one of three
-      // mobile homepages, picked at random on every load. Adding #pocket,
-      // #scroll or #teletext to the address asks for one of them by name.
+      // mobile homepages, picked at random. Like the palette (js/retro.js),
+      // the pick holds for one visit, and a refresh of this page picks again.
+      // Adding #pocket, #scroll or #teletext to the address asks for one of
+      // them by name.
       var LAYOUT = (function () {
         var names = ["pocket", "scroll", "teletext"];
         var asked = location.hash.slice(1);
         var layout = "";
         if (names.indexOf(asked) >= 0) layout = asked;
-        else if (window.matchMedia("(max-width: 760px), (max-height: 440px)").matches) layout = retro.pick("layout", names);
+        else if (window.matchMedia("(max-width: 760px), (max-height: 440px)").matches) layout = retro.visit("layout", names, retro.reroll);
         if (layout) retro.store("layout", layout);
         return layout;
       })();

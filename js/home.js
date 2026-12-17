@@ -759,7 +759,9 @@
     boot(!booted);
   }
 
-  // the palette is already set: js/retro.js picks a random one on every load
+  // The palette is already set: js/retro.js picks one for the visit. It can
+  // change while this page is away (see pageshow there), so repaint with it.
+  retro.onTheme(() => { if (state.mode === "main") { draw(); paintPreview(); } });
   applyCrt(recall("crt") !== "0");
 
   // wait for the pixel font, so the grid is measured with the right glyphs

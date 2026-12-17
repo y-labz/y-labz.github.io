@@ -1,8 +1,12 @@
-// Shared by the desktop terminal (js/home.js) and the mobile homepages
-// (mobile/*.js): the colour palettes, the random pick on every load, and
-// the code that turns a preview picture into a few dithered colours.
+// Shared by the homepage (js/home.js on desktop, mobile/*.js on phones) and
+// by the demo pages that dress like it (js/retro-page.js): the colour
+// palettes, the pick of one palette per visit, and the code that turns a
+// preview picture into a few dithered colours.
 //
 // Loaded in the <head>, so that the palette is set before anything is drawn.
+// A visit keeps one palette across pages. The first page of a visit picks
+// one at random, and a page that loads this file with data-reload="reroll"
+// (the homepage) picks again when it is refreshed.
 //-----------------------------------------------------
 "use strict";
 
@@ -16,7 +20,9 @@ const BANNER = [
 // one colour per letter of the banner: [first column, colour]
 const BANNER_COLORS = [[0, "green"], [5, "dim"], [9, "yellow"], [12, "orange"], [17, "red"], [22, "magenta"]];
 
-// A theme is a small palette. frame/sel/selfg/bar/barfg fall back to other entries.
+// A theme is a small palette. frame/sel/selfg/bar/barfg fall back to other
+// entries. cold/hot are the two ends for data that has a sign (spin, heat):
+// cyan and orange, unless a one-colour theme needs two shades further apart.
 const THEMES = {
   tokyo: {
     label: "tokyo night",
@@ -37,14 +43,14 @@ const THEMES = {
     bg: "#160f02", hi: "#2a1d05", fg: "#ffb000", dim: "#946500",
     red: "#ff8c1a", orange: "#ffc740", yellow: "#ffd978", green: "#ffb000",
     cyan: "#ffcc55", blue: "#d99a00", magenta: "#e8a800",
-    desk: ["#0a0700", "#120c01"],
+    cold: "#a86a00", hot: "#ffe9a8", desk: ["#0a0700", "#120c01"],
   },
   green: {
     label: "green phosphor",
     bg: "#031208", hi: "#0a2613", fg: "#3dff72", dim: "#1f8f40",
     red: "#8dffa6", orange: "#b6ffc4", yellow: "#d2ffda", green: "#3dff72",
     cyan: "#73ff97", blue: "#2bd65c", magenta: "#32e868",
-    desk: ["#010703", "#031008"],
+    cold: "#17a544", hot: "#d2ffda", desk: ["#010703", "#031008"],
   },
   dos: {
     label: "blue commander",
@@ -57,8 +63,8 @@ const THEMES = {
 };
 const THEME_NAMES = Object.keys(THEMES);
 const COLOR_KEYS = ["bg", "hi", "fg", "dim", "red", "orange", "yellow", "green", "cyan", "blue", "magenta",
-  "frame", "sel", "selfg", "bar", "barfg"];
-const FALLBACK = { frame: "dim", sel: "orange", selfg: "bg", bar: "hi", barfg: "fg" };
+  "frame", "sel", "selfg", "bar", "barfg", "cold", "hot"];
+const FALLBACK = { frame: "dim", sel: "orange", selfg: "bg", bar: "hi", barfg: "fg", cold: "cyan", hot: "orange" };
 
 const retro = {
   theme: "tokyo",
@@ -73,6 +79,12 @@ const retro = {
   },
 
   label() { return THEMES[retro.theme].label; },
+
+  // a colour between two hex colours: t = 0 gives a, t = 1 gives b
+  mix(a, b, t) {
+    const ca = hexToRgb(a), cb = hexToRgb(b);
+    return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  },
 
   applyTheme(name) {
     if (!THEMES[name]) name = "tokyo";
@@ -100,17 +112,34 @@ const retro = {
     return others[Math.floor(Math.random() * others.length)];
   },
 
-  randomTheme() { return retro.pick("theme", THEME_NAMES); },
-
-  cameBack() {
-    try {
-      const nav = performance.getEntriesByType("navigation")[0];
-      return !!nav && nav.type === "back_forward";
-    } catch (e) { return false; }
+  // What this visit uses for `key` (the palette, the phone layout): what it
+  // has used so far, or one of `names` at random when the visit starts here.
+  // With reroll, a refresh of the page picks a new one, which the rest of the
+  // visit then keeps.
+  visit(key, names, reroll) {
+    let current = null;
+    try { current = sessionStorage.getItem("ylabz." + key); } catch (e) { /* private mode */ }
+    if (names.includes(current) && !(reroll && retro.arrival() === "reload")) return current;
+    return retro.pick(key, names);
   },
 
+  // how this page was reached: navigate, reload or back_forward
+  arrival() {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return nav ? nav.type : "navigate";
+    } catch (e) { return "navigate"; }
+  },
+
+  cameBack() { return retro.arrival() === "back_forward"; },
+
+  // remembered for this visit (sessionStorage), and as the last pick so that
+  // the next visit starts with another one (localStorage)
   store(key, value) {
-    try { localStorage.setItem("ylabz." + key, value); } catch (e) { /* private mode */ }
+    try {
+      sessionStorage.setItem("ylabz." + key, value);
+      localStorage.setItem("ylabz." + key, value);
+    } catch (e) { /* private mode */ }
   },
 
   recall(key) {
@@ -217,5 +246,15 @@ retro.shrink = function (im, w, h) {
 };
 
 
-// every load of the page gets a random palette
-retro.applyTheme(retro.randomTheme());
+// <script src="js/retro.js" data-reload="reroll">: a refresh of this page picks again
+retro.reroll = !!document.currentScript && document.currentScript.dataset.reload === "reroll";
+retro.applyTheme(retro.visit("theme", THEME_NAMES, retro.reroll));
+
+// A page that the browser's back button brings back as it was did not run
+// this file again: catch up if the palette changed on the page in between.
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  let name = null;
+  try { name = sessionStorage.getItem("ylabz.theme"); } catch (e) { /* private mode */ }
+  if (THEMES[name] && name !== retro.theme) retro.applyTheme(name);
+});

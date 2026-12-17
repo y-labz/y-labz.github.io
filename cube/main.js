@@ -8,11 +8,25 @@ const banner = `
 █▀▀ █ █ █   █▀▄ █▀▀  █    █   █ █ █▀▄ █▀▀
 ▀   ▀▀▀ ▀▀▀ ▀ ▀ ▀▀▀  ▀    ▀▀▀ ▀▀▀ ▀▀  ▀▀▀`.slice(1);
 
+// drawing colours: these are the defaults, usePalette() below replaces them
+// with the palette of the visit (js/retro.js). The stickers keep their own.
 const C = {
   bg: "#1F2335", panel: "#24283B", line: "#3B4261", fg: "#C0CAF5", dim: "#737AA2",
   green: "#9ECE6A", yellow: "#E0AF68", red: "#F7768E", cyan: "#2AC3DE",
   orange: "#FF9E64", purple: "#BB9AF7", unknown: "#565F89", body: "#16161E",
 };
+function usePalette() {
+  for (const key of ["bg", "fg", "green", "yellow", "red", "cyan", "orange"]) C[key] = retro.color(key);
+  C.panel = retro.color("hi");
+  C.line = retro.color("dim");
+  C.dim = retro.mix(retro.color("dim"), retro.color("fg"), 0.4);
+  C.purple = retro.color("magenta");
+  C.unknown = retro.color("dim");
+}
+if (typeof retro !== "undefined") {
+  usePalette();
+  retro.onTheme(() => { usePalette(); dirty = true; });
+}
 // sticker colours by outward normal
 const FACE_COLOR = {
   "0,1,0": "#E6E9F5",   // U white
