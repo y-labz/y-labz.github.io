@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-78TW3CD373"></script>
+    <script src="../js/gtag.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Draw in a Fluid</title>
+    <meta name="description" content="Two lattice Boltzmann sandboxes in your browser: channel flow and Rayleigh-Bénard convection. Draw obstacles and watch the flow break them apart">
+    <meta name="theme-color" content="#1F2335">
+    <link rel="icon" href="../icon/rocket.svg" type="image/svg+xml" />
+    <link rel="preload" href="../fonts/TerminusTTF-4.49.3.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+
+    <!-- Open Graph for social media preview -->
+    <meta property="og:title" content="Draw in a Fluid by y-labz" />
+    <meta property="og:description" content="A lattice Boltzmann fluid in your browser. Draw walls with your finger, then watch the flow and the heat tear them into debris." />
+    <meta property="og:url" content="https://y-labz.github.io/fluid/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://y-labz.github.io/fluid/preview.jpg" />
+
+    <link rel="stylesheet" href="../css/terminus.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header>
+      <pre id="banner"></pre>
+      <p class="tagline">draw a wall · the flow takes it apart</p>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2>// channel flow <span class="dim">draw anywhere</span></h2>
+        <div class="stage">
+          <canvas id="channel"></canvas>
+          <span class="hint" id="hint-channel">✎ draw here</span>
+        </div>
+        <div class="actions main-actions">
+          <button id="ch-shatter" class="primary">shatter now</button>
+          <button id="ch-timer" class="toggle">melt 6s</button>
+          <button id="ch-view" class="toggle">vorticity</button>
+          <button id="ch-reset">reset</button>
+        </div>
+        <p class="legend" id="ch-legend">
+          <span class="c">■ spins clockwise</span>
+          <span class="o">■ spins counter-clockwise</span>
+          <span class="g">■ obstacles &amp; debris</span>
+        </p>
+        <p class="status" id="ch-status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>// Rayleigh–Bénard <span class="dim">hot floor, cold lid</span></h2>
+        <div class="stage">
+          <canvas id="convection"></canvas>
+          <span class="hint" id="hint-convection">✎ draw here</span>
+        </div>
+        <div class="actions main-actions">
+          <button id="rb-shatter" class="primary">shatter now</button>
+          <button id="rb-timer" class="toggle">melt 6s</button>
+          <button id="rb-ra" class="toggle">Ra 1e5</button>
+          <button id="rb-reset">reset</button>
+        </div>
+        <p class="legend">
+          <span class="o">■ hot</span>
+          <span class="c">■ cold</span>
+          <span class="g">■ obstacles &amp; debris</span>
+        </p>
+        <p class="status" id="rb-status"></p>
+      </section>
+
+      <section class="panel notes">
+        <h2>// how it works</h2>
+        <p>
+          Real fluid is a crowd of molecules. The <b>lattice Boltzmann method</b>
+          keeps the crowd but makes it very simple: on every square of a grid sit
+          nine numbers, the amount of fluid moving in each of nine directions
+          (still, the four sides and the four diagonals). That grid is called
+          <b>D2Q9</b>.
+        </p>
+        <p>
+          Each tick does two things. <i>Stream</i>: every number hops one square
+          in its own direction. <i>Collide</i>: on each square the nine numbers
+          relax a little towards the mix they would have if the fluid there were
+          calm, given its density and velocity. That's all. Do it a few thousand
+          times a second and the Navier–Stokes equations come out by themselves.
+        </p>
+        <p>
+          Walls are easy. On the obstacles you draw, a number that would hop
+          into them comes straight back, which makes them sticky (no-slip). The
+          floor and lid are frictionless instead: a number that hits them
+          bounces off like a ball off a mirror, so fluid slides along them freely.
+          So when you draw, the squares under your finger just start bouncing
+          things back. When an obstacle <b>melts</b>, its squares turn back into
+          still fluid and leave behind debris that drifts with the local
+          velocity.
+        </p>
+        <p>
+          In the channel, fluid enters on the left at a steady speed. Behind a
+          round obstacle it starts to shed whirls, first one side and then the
+          other: a <b>von Kármán vortex street</b>. The colour is the
+          <i>vorticity</i>, how fast a bit of fluid spins. Here
+          <b>Re</b> = speed × size / viscosity ≈ 100.
+        </p>
+        <p>
+          In the box below, a second set of five numbers per square carries
+          <b>heat</b> the same way. Warm fluid is lighter, so it gets a push up;
+          cool fluid sinks (the <b>Boussinesq</b> trick). Heat it from below and
+          cool it from above, and once the <b>Rayleigh number</b> Ra is big enough
+          the still layer gives up and rolls into rising plumes and sinking
+          sheets. Try Ra 1e4 for calm rolls and 1e6 for a boiling mess.
+          Pr 0.71 is air.
+        </p>
+        <p class="dim">
+          This page is a small 2D cousin of xLB, a thermal lattice Boltzmann
+          solver (D3Q19, CUDA, a few GPUs) from 2016 that blew air through a
+          ventilated room. Here it all runs on the CPU in your browser.
+        </p>
+        <p class="quote">πάντα ῥεῖ, everything flows. <span class="dim">(attributed to Heraclitus)</span></p>
+      </section>
+    </main>
+
+    <footer><a href="../">← y-labz</a></footer>
+
+    <script src="lbm.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

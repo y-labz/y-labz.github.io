@@ -4,6 +4,8 @@
 // <meta name="description">.
 //-----------------------------------------------------
 const pages = [
+  { path: "fluid", title: "Draw in a Fluid",
+    desc: "Two lattice Boltzmann sandboxes in your browser: channel flow and Rayleigh-Bénard convection. Draw obstacles and watch the flow break them apart" },
   { path: "cube", title: "The Pocket Cube is a Graph",
     desc: "A 2x2 cube as two graphs: 24 stickers on 6 loops, and 3,674,160 states flooded by BFS (God's number 11)" },
   { path: "desk-sports", title: "Desk Sports",
