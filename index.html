@@ -6,12 +6,6 @@
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      // Phones keep the classic homepage until the terminal has a mobile version.
-      if (window.matchMedia("(max-width: 760px), (max-height: 440px)").matches) {
-        location.replace("classic/");
-      }
-    </script>
     <title>Y-Labz.</title>
     <meta name="description" content="Math, Coding & Magic | Warm-up sessions | Playground" />
     <meta name="theme-color" content="#9ECE6A" />
@@ -26,7 +20,24 @@
     <meta property="og:image" content="https://y-labz.github.io/icon/preview.jpg" />
 
     <link rel="stylesheet" href="css/terminus.css" />
-    <link rel="stylesheet" href="css/home.css" />
+    <script src="js/retro.js"></script>
+    <script>
+      // A wide screen gets the terminal window. A phone gets one of three
+      // mobile homepages, picked at random on every load. Adding #pocket,
+      // #scroll or #teletext to the address asks for one of them by name.
+      var LAYOUT = (function () {
+        var names = ["pocket", "scroll", "teletext"];
+        var asked = location.hash.slice(1);
+        var layout = "";
+        if (names.indexOf(asked) >= 0) layout = asked;
+        else if (window.matchMedia("(max-width: 760px), (max-height: 440px)").matches) layout = retro.pick("layout", names);
+        if (layout) retro.store("layout", layout);
+        return layout;
+      })();
+      document.write(LAYOUT
+        ? '<link rel="stylesheet" href="mobile/common.css" /><link rel="stylesheet" href="mobile/' + LAYOUT + '.css" />'
+        : '<link rel="stylesheet" href="css/home.css" />');
+    </script>
   </head>
 
   <body>
@@ -54,6 +65,15 @@
 
     <script src="js/quotes.js"></script>
     <script src="js/pages.js"></script>
-    <script src="js/home.js"></script>
+    <script>
+      if (LAYOUT) {
+        // the mobile homepages bring their own markup
+        document.getElementById("win").remove();
+        document.getElementById("plain").remove();
+        document.write('<script src="mobile/common.js"><\/script><script src="mobile/' + LAYOUT + '.js"><\/script>');
+      } else {
+        document.write('<script src="js/home.js"><\/script>');
+      }
+    </script>
   </body>
 </html>
