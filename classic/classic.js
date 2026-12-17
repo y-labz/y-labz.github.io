@@ -58,6 +58,9 @@ async function main() {
     simlog("💭 " + page.desc);
     await sleep(200);
   }
+
+  simlog("\n");
+  simloga("☕ Enjoying the lab? Buy me a coffee: ko-fi.com/ylabz", "https://ko-fi.com/ylabz");
 }
 
 main();

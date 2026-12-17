@@ -77,6 +77,7 @@
     "frame", "sel", "selfg", "bar", "barfg"];
   const FALLBACK = { frame: "dim", sel: "orange", selfg: "bg", bar: "hi", barfg: "fg" };
 
+  const KOFI = "https://ko-fi.com/ylabz";
   const USER = "guest";
   const HOST = "y-labz";
   const LS_COMMAND = "ls -l /topics";
@@ -84,7 +85,7 @@
   // function keys: also clickable in the bottom bar. F5 is left to the browser.
   const FKEYS = [
     ["F1", "Help", "help"], ["F2", "Theme", "theme"], ["F3", "Lucky", "lucky"], ["F4", "CRT", "crt"],
-    ["F8", "About", "about"], ["F9", "Classic", "classic"], ["F10", "Reboot", "reboot"],
+    ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F9", "Classic", "classic"], ["F10", "Reboot", "reboot"],
   ];
 
   const root = document.documentElement;
@@ -200,7 +201,10 @@
         }
         const cls = "f-" + c.fg + (c.bg ? " b-" + c.bg : "");
         if (c.href) {
-          html += `<a class="${cls}" href="${c.href}" data-i="${c.idx}" tabindex="-1">${escapeHtml(text)}</a>`;
+          // links that leave the site open in a new tab; topic rows carry their index
+          const ext = /^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : "";
+          const idx = c.idx >= 0 ? ` data-i="${c.idx}"` : "";
+          html += `<a class="${cls}" href="${c.href}"${ext}${idx} tabindex="-1">${escapeHtml(text)}</a>`;
         } else if (c.act) {
           html += `<span class="${cls} clk" data-act="${c.act}">${escapeHtml(text)}</span>`;
         } else {
@@ -246,6 +250,14 @@
     // the palette, the way neofetch shows it
     let x = 31;
     for (const color of ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "fg"]) x = put(x, 4, "███", color);
+
+    // a tip jar, top right
+    const kofi = { href: KOFI };
+    const line1 = "enjoying the lab?";
+    const line2 = "buy me a coffee:";
+    const site = "ko-fi.com/ylabz";
+    putSegs(COLS - 2 - line1.length - 2, 2, [["♥ ", "red"], [line1, "fg"]], kofi);
+    putSegs(COLS - 2 - line2.length - 1 - site.length, 3, [[line2 + " ", "dim"], [site, "cyan"]], kofi);
   }
 
   function promptSegs() {
@@ -345,6 +357,7 @@
     [["  lucky           ", "cyan"], ["open a random topic", "fg"]],
     [["  quote           ", "cyan"], ["another fortune", "fg"]],
     [["  about  classic  ", "cyan"], ["about this lab / the old homepage", "fg"]],
+    [["  coffee          ", "cyan"], ["buy me a coffee at ko-fi.com/ylabz", "fg"]],
     [["  reboot  off     ", "cyan"], ["restart / power off", "fg"]],
     [],
     [["  ...and a terminal always has a few secrets.", "dim"]],
@@ -581,6 +594,16 @@
     window.location.href = url;
   }
 
+  function openTab(url) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   function say(text, fg = "fg") {
     state.msg = wrap(text, COLS - 4).slice(0, 3).map(line => ({ text: line, fg }));
   }
@@ -632,6 +655,10 @@
       COMMANDS.open([demos[Math.floor(Math.random() * demos.length)].path]);
     },
     quote() { sayQuote(); },
+    coffee() {
+      say("opening ko-fi.com/ylabz in a new tab ... thank you ♥", "magenta");
+      openTab(KOFI);
+    },
     about() { go("about/"); },
     classic() { go("classic/"); },
     reboot() { boot(true); },
@@ -654,8 +681,9 @@
     "?": "help", man: "help", dir: "ls", ll: "ls", cd: "open", cat: "open", run: "open",
     random: "lucky", fortune: "quote", cls: "clear", poweroff: "off", shutdown: "off", halt: "off",
     restart: "reboot", themes: "theme", hi: "hello", vi: "vim",
+    kofi: "coffee", "ko-fi": "coffee", donate: "coffee", tip: "coffee", tea: "coffee", beer: "coffee",
   };
-  const VISIBLE_COMMANDS = ["help", "ls", "open", "theme", "crt", "lucky", "quote", "about", "classic", "reboot", "off", "clear"];
+  const VISIBLE_COMMANDS = ["help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "classic", "reboot", "off", "clear"];
 
   function exec(line) {
     const words = line.trim().split(/\s+/);
@@ -697,7 +725,8 @@
     const word = words[words.length - 1];
     if (!word || /^\d+$/.test(word)) return;
     const i = pages.findIndex(p => p.path.startsWith(word.toLowerCase()));
-    if (i >= 0 && (words.length > 1 || !VISIBLE_COMMANDS.includes(word))) {
+    // not while the word could still become a command, such as the c of clear
+    if (i >= 0 && (words.length > 1 || !VISIBLE_COMMANDS.some(c => c.startsWith(word.toLowerCase())))) {
       state.sel = i;
       if (state.sel < state.top) state.top = state.sel;
       if (state.sel >= state.top + LIST_ROWS) state.top = state.sel - LIST_ROWS + 1;
@@ -866,6 +895,10 @@
       a.textContent = p.title;
       plain.appendChild(a);
     }
+    const tip = document.createElement("a");
+    tip.href = KOFI;
+    tip.textContent = "Buy me a coffee on Ko-fi";
+    plain.appendChild(tip);
 
     fit();
 

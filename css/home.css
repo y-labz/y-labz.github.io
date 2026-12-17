@@ -136,6 +136,10 @@ body {
   outline: none;
 }
 
+#screen a[target]:hover {
+  text-decoration: underline;
+}
+
 #screen .clk {
   cursor: pointer;
 }
