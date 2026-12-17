@@ -9,6 +9,7 @@
 // hold a fixed temperature and obstacles are insulating.
 //-----------------------------------------------------
 const FLUID = 0, WALL = 1, COLD = 2, OBST = 3;
+const UMAX2 = 0.22 * 0.22;   // speed cap (lattice units), see step()
 
 class LBM {
   constructor(o) {
@@ -179,7 +180,12 @@ class LBM {
         let vy = (f2_ - f4 + f5 + f6 - f7 - f8) * ir;
         // Boussinesq buoyancy: warm fluid is pushed up, cool fluid down
         const Fy = thermal ? gbeta * (Tk - 0.5) * r : 0;
-        const ex = vx, ey = vy + tau0 * Fy * ir; // velocity-shift forcing
+        let ex = vx, ey = vy + tau0 * Fy * ir; // velocity-shift forcing
+        // speed limit: a drawing that blocks most of the channel squeezes
+        // the flow into jets fast enough to break the method (it only holds
+        // well below the lattice speed of sound), so relax them to a cap
+        const sp2 = ex * ex + ey * ey;
+        if (sp2 > UMAX2) { const c = Math.sqrt(UMAX2 / sp2); ex *= c; ey *= c; }
 
         const usq = 1.5 * (ex * ex + ey * ey);
         const e1 = r * w1, e5 = r * w2;
