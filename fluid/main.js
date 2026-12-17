@@ -4,6 +4,8 @@
 // the flow carries away.
 //-----------------------------------------------------
 
+// drawing colours: these are the defaults, usePalette() below replaces them
+// with the palette of the visit (js/retro.js)
 const C = {
   bg: "#1F2335", line: "#3B4261", fg: "#C0CAF5", dim: "#737AA2",
   green: "#9ECE6A", yellow: "#E0AF68", cyan: "#2AC3DE", orange: "#FF9E64",
@@ -25,10 +27,26 @@ function ramp(stops) {
   }
   return lut;
 }
+// mix two hex colours: t = 0 gives a, t = 1 gives b
+const mix = (a, b, t) => {
+  const ca = hex(a), cb = hex(b);
+  return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+};
+
 // cold / clockwise = cyan, calm = background, hot / counter-clockwise = orange
-const DIVERGE = ramp([[0, "#B4F9F8"], [0.15, C.cyan], [0.38, "#2A4A6B"], [0.5, C.bg],
-  [0.62, "#6B4A3A"], [0.85, C.orange], [1, "#FFD9B8"]]);
-const GREEN = hex(C.green), YELLOW = hex(C.yellow), WALLC = hex(C.line);
+let DIVERGE, GREEN, YELLOW, WALLC;
+function usePalette() {
+  if (typeof retro !== "undefined") {
+    C.bg = retro.color("bg"); C.line = retro.color("dim"); C.fg = retro.color("fg");
+    C.green = retro.color("green"); C.yellow = retro.color("yellow");
+    C.cyan = retro.color("cold"); C.orange = retro.color("hot");
+  }
+  DIVERGE = ramp([[0, mix(C.cyan, "#FFFFFF", 0.6)], [0.15, C.cyan], [0.38, mix(C.cyan, C.bg, 0.72)], [0.5, C.bg],
+    [0.62, mix(C.orange, C.bg, 0.72)], [0.85, C.orange], [1, mix(C.orange, "#FFFFFF", 0.6)]]);
+  GREEN = hex(C.green); YELLOW = hex(C.yellow); WALLC = hex(C.line);
+}
+usePalette();
+if (typeof retro !== "undefined") retro.onTheme(usePalette);
 
 const TIMERS = [3, 6, 12, Infinity];
 const MAX_PARTICLES = 7000;

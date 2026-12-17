@@ -1,0 +1,114 @@
+/* Dresses a demo page like the homepage: the palette of the visit, a
+   pinstriped title bar, and on wide screens a pixel window on the dithered
+   desktop. Load it after the page's own stylesheet, with js/retro.js in the
+   <head> and js/retro-page.js first in the <body>.
+
+   A page keeps its own colour names (--bg, --panel, --cyan ...); here they
+   are pointed at the palette (--c-*), which js/retro.js sets. The second
+   value is the page's old colour, used if the script did not run. */
+:root {
+  --bg: var(--c-bg, #1F2335);
+  --panel: var(--c-hi, #24283B);
+  --line: var(--c-frame, #3B4261);
+  --fg: var(--c-fg, #C0CAF5);
+  --dim: color-mix(in srgb, var(--c-dim, #737AA2) 60%, var(--c-fg, #737AA2));
+  --green: var(--c-green, #9ECE6A);
+  --yellow: var(--c-yellow, #E0AF68);
+  --red: var(--c-red, #F7768E);
+  --cyan: var(--c-cyan, #2AC3DE);
+  --orange: var(--c-orange, #FF9E64);
+  --purple: var(--c-magenta, #BB9AF7);
+  --pad: 6px;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  padding: 0 var(--pad) var(--pad);
+}
+
+/* the title bar: the close box goes home, the box on the right changes colours */
+#retro-bar {
+  height: 28px;
+  margin: 0 calc(-1 * var(--pad)) var(--pad);
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--c-dim, #565f89);
+  background:
+    linear-gradient(var(--panel), var(--panel)) top / 100% 5px no-repeat,
+    linear-gradient(var(--panel), var(--panel)) bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(to bottom, var(--panel) 0 2px, var(--c-dim, #565f89) 2px 4px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#retro-title {
+  font-size: 16px;
+  line-height: 24px;
+  padding: 0 12px;
+  background: var(--panel);
+  color: var(--fg);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#retro-close,
+#retro-theme {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid var(--fg);
+  background: var(--panel);
+  box-shadow: 0 0 0 3px var(--panel);
+  cursor: pointer;
+  position: relative;
+}
+
+/* a bigger target for a finger than the 16px box: out to the edges of the
+   bar, and further towards the title and below, but never past the screen */
+#retro-close::after,
+#retro-theme::after {
+  content: "";
+  position: absolute;
+  inset: -8px -20px -20px -8px;
+}
+#retro-theme::after { inset: -8px -8px -20px -20px; }
+
+/* four little squares of the palette */
+#retro-theme {
+  background:
+    linear-gradient(var(--c-red, #F7768E), var(--c-red, #F7768E)) 0 0 / 6px 6px no-repeat,
+    linear-gradient(var(--c-yellow, #E0AF68), var(--c-yellow, #E0AF68)) 6px 0 / 6px 6px no-repeat,
+    linear-gradient(var(--c-green, #9ECE6A), var(--c-green, #9ECE6A)) 0 6px / 6px 6px no-repeat,
+    linear-gradient(var(--c-blue, #7AA2F7), var(--c-blue, #7AA2F7)) 6px 6px / 6px 6px no-repeat;
+}
+
+#retro-close:focus-visible { background: var(--c-sel, #FF9E64); outline: none; }
+#retro-theme:focus-visible { border-color: var(--c-sel, #FF9E64); outline: none; }
+@media (hover: hover) {
+  #retro-close:hover { background: var(--c-sel, #FF9E64); }
+  #retro-theme:hover { border-color: var(--c-sel, #FF9E64); }
+}
+
+/* wide screens: the page is a window on the desktop */
+@media (min-width: 761px) {
+  :root { --pad: 12px; }
+
+  html {
+    background: repeating-conic-gradient(var(--c-desk1, #0d0e14) 0% 25%, var(--c-desk2, #16171f) 0% 50%) 0 0 / 4px 4px;
+  }
+
+  body {
+    max-width: calc(var(--page-width, 960px) + 2 * var(--pad) + 4px);
+    margin: 16px auto 28px;
+    background: var(--bg);
+    border: 2px solid var(--c-dim, #565f89);
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);   /* hard pixel shadow, no blur */
+  }
+}
