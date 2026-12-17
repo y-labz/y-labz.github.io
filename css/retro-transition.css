@@ -1,0 +1,29 @@
+/* A pixel dissolve when a link leads from one retro page to another (the
+   homepage and the pages that dress like it). The new page appears on top
+   of the old one in 8px squares, a quarter of them at a time, like an
+   ordered dither. Both pages must load this file.
+
+   Browsers without page-to-page view transitions just switch pages. */
+@view-transition { navigation: auto; }
+
+/* the old page stays as it is underneath, instead of the default cross-fade */
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask-size: 16px 16px;
+  animation: retro-dissolve 0.36s step-end both;
+}
+
+/* each tile is 2 x 2 squares: first one of them shows, then two, three, all */
+@keyframes retro-dissolve {
+  0%   { mask-image: linear-gradient(transparent, transparent); }
+  10%  { mask-image: conic-gradient(#000 25%, transparent 0); }
+  35%  { mask-image: repeating-conic-gradient(#000 0 25%, transparent 0 50%); }
+  60%  { mask-image: conic-gradient(#000 75%, transparent 0); }
+  85%  { mask-image: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
