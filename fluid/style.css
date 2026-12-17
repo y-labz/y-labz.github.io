@@ -116,6 +116,26 @@ button.primary:hover { color: var(--bg); background: var(--cyan); border-color: 
 .status { margin: 4px 0 0; color: var(--dim); }
 
 .notes p { margin: 0 0 10px; max-width: 80ch; }
+.notes h3 {
+  font-size: inherit;
+  font-weight: normal;
+  color: var(--green);
+  margin: 18px 0 6px;
+}
+.notes h3::before { content: "> "; color: var(--dim); }
+.notes h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tabs { margin-left: auto; display: flex; gap: 6px; }
+.tab { padding: 5px 12px; color: var(--dim); }
+.tab.on { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+.tab.on:hover { color: var(--bg); }
+/* Terminus has no Chinese glyphs: Latin stays in Terminus, the rest falls
+   back to the system's Chinese font (same stack as the reader pages) */
+#text-zh {
+  font-family: "font0", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC",
+    "PingFang SC", "Microsoft YaHei", "Heiti TC", sans-serif;
+  line-height: 1.75;
+}
+#text-zh p { max-width: 42em; }
 
 footer { text-align: center; margin: 16px 0 8px; }
 
