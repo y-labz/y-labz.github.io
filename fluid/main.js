@@ -235,7 +235,9 @@ class Sandbox {
           lut = SPEED;
           idx = Math.hypot(sim.ux[k], sim.uy[k]) / (sim.U0 * 1.7) * 255;
         } else {
-          const w = (x > 0 && x < nx - 1) ? sim.curl(k) : 0;
+          // next to the frictionless floor/lid only du_y/dx counts
+          const w = (x === 0 || x === nx - 1) ? 0
+            : (y < 2 || y > ny - 3) ? (sim.uy[k + 1] - sim.uy[k - 1]) * 0.5 : sim.curl(k);
           idx = (0.5 + w * scale) * 255;   // clockwise (w < 0) = cyan side
         }
         idx = idx < 0 ? 0 : idx > 255 ? 255 : idx | 0;

@@ -4,7 +4,8 @@
 //
 // Lattice y = 0 is the BOTTOM row. Cell codes in `solid`:
 //   0 fluid, 1 wall (hot wall in Rayleigh-Benard), 2 cold wall, 3 obstacle.
-// Every non-zero cell bounces the flow back (no-slip). For heat, walls 1/2
+// The floor and lid (rows 0 and ny-1) are free-slip walls: flow slides
+// along them without friction. Drawn obstacles are no-slip. For heat, walls 1/2
 // hold a fixed temperature and obstacles are insulating.
 //-----------------------------------------------------
 const FLUID = 0, WALL = 1, COLD = 2, OBST = 3;
@@ -160,10 +161,17 @@ class LBM {
         const f2_ = solid[s2] ? f[4 * N + k] : f[2 * N + s2];
         const f3 = solid[s3] ? f[N + k] : f[3 * N + s3];
         const f4 = solid[s4] ? f[2 * N + k] : f[4 * N + s4];
-        const f5 = solid[s5] ? f[7 * N + k] : f[5 * N + s5];
-        const f6 = solid[s6] ? f[8 * N + k] : f[6 * N + s6];
-        const f7 = solid[s7] ? f[5 * N + k] : f[7 * N + s7];
-        const f8 = solid[s8] ? f[6 * N + k] : f[8 * N + s8];
+        // diagonals: the floor and lid are free-slip (mirror reflection, no
+        // friction), drawn obstacles are no-slip (bounce straight back)
+        const km = row + xm, kp = row + xp;
+        const f5 = !solid[s5] ? f[5 * N + s5]
+          : (y === 1 && !solid[km]) ? f[8 * N + km] : f[7 * N + k];
+        const f6 = !solid[s6] ? f[6 * N + s6]
+          : (y === 1 && !solid[kp]) ? f[7 * N + kp] : f[8 * N + k];
+        const f7 = !solid[s7] ? f[7 * N + s7]
+          : (y === ny - 2 && !solid[kp]) ? f[6 * N + kp] : f[5 * N + k];
+        const f8 = !solid[s8] ? f[8 * N + s8]
+          : (y === ny - 2 && !solid[km]) ? f[5 * N + km] : f[6 * N + k];
 
         const r = f0 + f1 + f2_ + f3 + f4 + f5 + f6 + f7 + f8;
         const ir = 1 / r;
@@ -220,8 +228,7 @@ class LBM {
     }
 
     if (!periodic) {
-      // inlet: column 0 is held at equilibrium with the inlet speed;
-      // outlet: last column copies its neighbour (zero gradient)
+      // inlet: column 0 is held at equilibrium with the inlet speed
       const U = this.inletSpeed();
       const usq = 1.5 * U * U;
       const eqs = [
@@ -233,12 +240,22 @@ class LBM {
       ];
       for (let y = 1; y < ny - 1; y++) {
         const k0 = y * nx, kl = k0 + nx - 1;
-        for (let i = 0; i < 9; i++) {
-          fo[i * N + k0] = eqs[i];
-          fo[i * N + kl] = fo[i * N + kl - 1];
-        }
+        for (let i = 0; i < 9; i++) fo[i * N + k0] = eqs[i];
         ux[k0] = U; uy[k0] = 0; rho[k0] = 1;
-        ux[kl] = ux[kl - 1]; uy[kl] = uy[kl - 1];
+        // outlet: equilibrium at density 1 with the velocity next to it
+        const vx = ux[kl - 1], vy = uy[kl - 1];
+        const vsq = 1.5 * (vx * vx + vy * vy);
+        const a = vx + vy, b = -vx + vy;
+        fo[kl] = w0 * (1 - vsq);
+        fo[N + kl] = w1 * (1 + 3 * vx + 4.5 * vx * vx - vsq);
+        fo[2 * N + kl] = w1 * (1 + 3 * vy + 4.5 * vy * vy - vsq);
+        fo[3 * N + kl] = w1 * (1 - 3 * vx + 4.5 * vx * vx - vsq);
+        fo[4 * N + kl] = w1 * (1 - 3 * vy + 4.5 * vy * vy - vsq);
+        fo[5 * N + kl] = w2 * (1 + 3 * a + 4.5 * a * a - vsq);
+        fo[6 * N + kl] = w2 * (1 + 3 * b + 4.5 * b * b - vsq);
+        fo[7 * N + kl] = w2 * (1 - 3 * a + 4.5 * a * a - vsq);
+        fo[8 * N + kl] = w2 * (1 - 3 * b + 4.5 * b * b - vsq);
+        ux[kl] = vx; uy[kl] = vy; rho[kl] = 1;
       }
     }
 
