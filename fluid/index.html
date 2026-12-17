@@ -25,7 +25,7 @@
 
   <body>
     <header>
-      <pre id="banner"></pre>
+      <h1 id="banner">πάντα ῥεῖ, everything flows.</h1>
       <p class="tagline">draw a wall · the flow takes it apart</p>
     </header>
 
@@ -38,8 +38,8 @@
         </div>
         <div class="actions main-actions">
           <button id="ch-shatter" class="primary">shatter now</button>
-          <button id="ch-timer" class="toggle">melt 6s</button>
-          <button id="ch-view" class="toggle">vorticity</button>
+          <button id="ch-timer" class="toggle">melt 3s</button>
+          <button id="ch-re" class="toggle">Re 300</button>
           <button id="ch-reset">reset</button>
         </div>
         <p class="legend" id="ch-legend">
@@ -58,8 +58,8 @@
         </div>
         <div class="actions main-actions">
           <button id="rb-shatter" class="primary">shatter now</button>
-          <button id="rb-timer" class="toggle">melt 6s</button>
-          <button id="rb-ra" class="toggle">Ra 1e5</button>
+          <button id="rb-timer" class="toggle">melt 3s</button>
+          <button id="rb-ra" class="toggle">Ra 1e7</button>
           <button id="rb-reset">reset</button>
         </div>
         <p class="legend">
@@ -101,7 +101,8 @@
           round obstacle it starts to shed whirls, first one side and then the
           other: a <b>von Kármán vortex street</b>. The colour is the
           <i>vorticity</i>, how fast a bit of fluid spins. Here
-          <b>Re</b> = speed × size / viscosity ≈ 100.
+          <b>Re</b> = speed × size / viscosity: at 100 the street is tidy, at
+          300 it gets wild.
         </p>
         <p>
           In the box below, a second set of five numbers per square carries
@@ -109,7 +110,7 @@
           cool fluid sinks (the <b>Boussinesq</b> trick). Heat it from below and
           cool it from above, and once the <b>Rayleigh number</b> Ra is big enough
           the still layer gives up and rolls into rising plumes and sinking
-          sheets. Try Ra 1e4 for calm rolls and 1e6 for a boiling mess.
+          sheets. Ra 1e5 gives steady rolls, 1e7 a boiling mess.
           Pr 0.71 is air.
         </p>
         <p class="dim">
@@ -117,7 +118,7 @@
           solver (D3Q19, CUDA, a few GPUs) from 2016 that blew air through a
           ventilated room. Here it all runs on the CPU in your browser.
         </p>
-        <p class="quote">πάντα ῥεῖ, everything flows. <span class="dim">(attributed to Heraclitus)</span></p>
+        <p class="dim">The title is a saying attributed to Heraclitus.</p>
       </section>
     </main>
 

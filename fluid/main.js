@@ -3,10 +3,6 @@
 // obstacles; after a while each one shatters into debris particles that
 // the flow carries away.
 //-----------------------------------------------------
-const banner = `
-█▀▀ █   █ █ █ █▀▄
-█▀▀ █   █ █ █ █ █
-▀   ▀▀▀ ▀▀▀ ▀ ▀▀ `.slice(1);
 
 const C = {
   bg: "#1F2335", line: "#3B4261", fg: "#C0CAF5", dim: "#737AA2",
@@ -32,7 +28,6 @@ function ramp(stops) {
 // cold / clockwise = cyan, calm = background, hot / counter-clockwise = orange
 const DIVERGE = ramp([[0, "#B4F9F8"], [0.15, C.cyan], [0.38, "#2A4A6B"], [0.5, C.bg],
   [0.62, "#6B4A3A"], [0.85, C.orange], [1, "#FFD9B8"]]);
-const SPEED = ramp([[0, C.bg], [0.35, "#3D59A1"], [0.7, C.cyan], [1, "#E0F7FA"]]);
 const GREEN = hex(C.green), YELLOW = hex(C.yellow), WALLC = hex(C.line);
 
 const TIMERS = [3, 6, 12, Infinity];
@@ -53,7 +48,7 @@ class Sandbox {
     this.objects = new Map();   // id -> { cells, age, drawing }
     this.nextId = 1;
     this.particles = [];
-    this.timer = 6;
+    this.timer = 3;
     this.clock = 0;
     this.msPerStep = 1;
     this.stepsPerSec = 0;
@@ -218,7 +213,7 @@ class Sandbox {
       for (let x = 0; x < nx; x++) {
         const k = y * nx + x, o = (row + x) * 4;
         const s = solid[k];
-        let c, lut = DIVERGE, idx = 0;
+        let c, idx = 0;
         if (s === 3) {
           const obj = this.objects.get(owner[k]);
           let col = GREEN;
@@ -231,10 +226,7 @@ class Sandbox {
         }
         if (mode === "temperature") idx = T[k] * 255;
         else if (s) { d[o] = WALLC[0]; d[o + 1] = WALLC[1]; d[o + 2] = WALLC[2]; d[o + 3] = 255; continue; }
-        else if (mode === "speed") {
-          lut = SPEED;
-          idx = Math.hypot(sim.ux[k], sim.uy[k]) / (sim.U0 * 1.7) * 255;
-        } else {
+        else {
           // next to the frictionless floor/lid only du_y/dx counts
           const w = (x === 0 || x === nx - 1) ? 0
             : (y < 2 || y > ny - 3) ? (sim.uy[k + 1] - sim.uy[k - 1]) * 0.5 : sim.curl(k);
@@ -242,7 +234,7 @@ class Sandbox {
         }
         idx = idx < 0 ? 0 : idx > 255 ? 255 : idx | 0;
         c = idx * 3;
-        d[o] = lut[c]; d[o + 1] = lut[c + 1]; d[o + 2] = lut[c + 2]; d[o + 3] = 255;
+        d[o] = DIVERGE[c]; d[o + 1] = DIVERGE[c + 1]; d[o + 2] = DIVERGE[c + 2]; d[o + 3] = 255;
       }
     }
     this.octx.putImageData(this.img, 0, 0);
@@ -270,7 +262,7 @@ const RE_D = 16, RE_U = 0.1;
 const channel = new Sandbox({
   canvas: document.getElementById("channel"),
   hint: document.getElementById("hint-channel"),
-  lbm: { kind: "channel", nx: 240, ny: 96, nu: RE_U * RE_D / 100, U0: RE_U },
+  lbm: { kind: "channel", nx: 240, ny: 96, nu: RE_U * RE_D / 300, U0: RE_U },
   brush: 2.2,
   view: "vorticity",
   vortScale: 22,
@@ -278,7 +270,7 @@ const channel = new Sandbox({
 });
 
 const RB_H = 78, RB_GB = 1.2e-4, PR = 0.71;
-const RAS = [1e4, 1e5, 1e6];
+const RAS = [1e5, 1e6, 1e7];
 function setRa(sb, Ra) {
   sb.Ra = Ra;
   sb.sim.nu = Math.sqrt(RB_GB * RB_H ** 3 * PR / Ra);
@@ -291,7 +283,7 @@ const convection = new Sandbox({
   brush: 2.2,
   view: "temperature",
 });
-setRa(convection, 1e5);
+setRa(convection, 1e7);
 
 //-----------------------------------------------------
 // buttons
@@ -307,13 +299,12 @@ function wire(sb, prefix) {
 wire(channel, "ch");
 wire(convection, "rb");
 
-const viewBtn = document.getElementById("ch-view");
-viewBtn.onclick = () => {
-  channel.view = channel.view === "vorticity" ? "speed" : "vorticity";
-  viewBtn.textContent = channel.view;
-  document.getElementById("ch-legend").innerHTML = channel.view === "vorticity"
-    ? '<span class="c">■ spins clockwise</span><span class="o">■ spins counter-clockwise</span><span class="g">■ obstacles &amp; debris</span>'
-    : '<span class="c">■ fast</span><span class="dim">■ still</span><span class="g">■ obstacles &amp; debris</span>';
+const RES = [100, 200, 300];
+const reBtn = document.getElementById("ch-re");
+reBtn.onclick = () => {
+  const Re = RES[(RES.indexOf(Math.round(RE_U * RE_D / channel.sim.nu)) + 1) % RES.length];
+  channel.sim.nu = RE_U * RE_D / Re;
+  reBtn.textContent = "Re " + Re;
 };
 const raBtn = document.getElementById("rb-ra");
 raBtn.onclick = () => {
@@ -342,5 +333,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-document.getElementById("banner").textContent = banner;
 requestAnimationFrame(frame);

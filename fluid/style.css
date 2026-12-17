@@ -34,13 +34,13 @@ i { color: var(--yellow); font-style: normal; }
 
 header { text-align: center; margin: 4px 0 8px; }
 #banner {
-  display: inline-block;
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--green);
   font-family: "font0", monospace;
-  font-size: 13px;
-  line-height: 1;
-  text-align: left;
+  font-size: 22px;
+  font-weight: normal;
+  line-height: 1.2;
+  text-shadow: 0 0 12px #9ECE6A55;
 }
 .tagline { color: var(--dim); margin: 6px 0 0; }
 
@@ -116,13 +116,12 @@ button.primary:hover { color: var(--bg); background: var(--cyan); border-color: 
 .status { margin: 4px 0 0; color: var(--dim); }
 
 .notes p { margin: 0 0 10px; max-width: 80ch; }
-.quote { color: var(--green); }
 
 footer { text-align: center; margin: 16px 0 8px; }
 
 @media (min-width: 761px) {
   body { padding: 12px; font-size: 16px; }
-  #banner { font-size: 16px; }
+  #banner { font-size: 30px; }
   .panel { padding: 10px 12px 12px; }
   .panel h2, button { font-size: 16px; }
   .main-actions button { padding: 8px 14px; }
