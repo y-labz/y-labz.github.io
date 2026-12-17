@@ -1,7 +1,38 @@
-// Draft C "Teletext": page 100 lists the topics, page 101 and up show one
+// Mobile homepage "Teletext": page 100 lists the topics, page 101 and up show one
 // topic each. The four coloured keys at the bottom change with the page.
 (() => {
   "use strict";
+
+  document.body.insertAdjacentHTML("afterbegin", `
+<main id="tt">
+  <header id="head"><span>P<span id="pno">100</span></span><span class="f-green">Y-LABZ</span><span id="seek" class="f-yellow">100</span><span id="clock"></span></header>
+
+  <section id="index">
+    <div id="hero"><pre id="banner" aria-label="Y-LABZ"></pre></div>
+    <p class="band b-yellow">MATH · CODE · MAGIC<span>1/1</span></p>
+    <nav id="rows" aria-label="Topics"></nav>
+    <p id="quote" class="f-cyan"></p>
+    <p class="band b-magenta">♥ COFFEE FUND<span>ko-fi.com/ylabz</span></p>
+  </section>
+
+  <section id="sub" hidden>
+    <p class="band b-blue" id="sub-band"><span id="sub-tag"></span><span id="sub-path"></span></p>
+    <h1 id="sub-title"></h1>
+    <a id="sub-shot" aria-label="Open this topic"><canvas class="pic" id="pic"></canvas></a>
+    <p id="sub-desc"></p>
+    <p id="sub-date" class="f-dim"></p>
+    <p id="sub-hint">Press <span class="f-green">GREEN</span> to open this page</p>
+  </section>
+</main>
+
+<!-- the four coloured keys of a teletext remote -->
+<nav id="fastext">
+  <button id="k-red"></button>
+  <button id="k-green"></button>
+  <button id="k-yellow"></button>
+  <button id="k-blue"></button>
+</nav>
+`);
 
   const PX = 4;   // big mosaic pixels
   const $ = id => document.getElementById(id);
@@ -44,7 +75,7 @@
         () => go(101 + pages.indexOf(retro.lucky())),
         () => retro.nextTheme(),
         () => retro.open(KOFI),
-        () => retro.open(DRAFT.site + "classic/"),
+        () => retro.open(SITE.pages + "classic/"),
       ]);
       return;
     }

@@ -1,10 +1,8 @@
-// Shared by the mobile homepage drafts: the palettes, the dithered
-// pictures and a few small helpers. The palettes and the picture code are
-// copies of what js/home.js uses on the desktop homepage; once a draft is
-// picked they should move into one shared file.
+// Shared by the desktop terminal (js/home.js) and the mobile homepages
+// (mobile/*.js): the colour palettes, the random pick on every load, and
+// the code that turns a preview picture into a few dithered colours.
 //
-// Needs config.js (where the site lives), ../../js/pages.js and
-// ../../js/quotes.js to be loaded first.
+// Loaded in the <head>, so that the palette is set before anything is drawn.
 //-----------------------------------------------------
 "use strict";
 
@@ -69,101 +67,58 @@ const retro = {
   // call back after every theme change, to repaint pictures
   onTheme(fn) { retro.listeners.push(fn); },
 
+  color(key) {
+    const t = THEMES[retro.theme];
+    return t[key] || t[FALLBACK[key]];
+  },
+
+  label() { return THEMES[retro.theme].label; },
+
   applyTheme(name) {
     if (!THEMES[name]) name = "tokyo";
     retro.theme = name;
     const root = document.documentElement;
-    for (const key of COLOR_KEYS) root.style.setProperty("--c-" + key, themeColor(key));
+    for (const key of COLOR_KEYS) root.style.setProperty("--c-" + key, retro.color(key));
     root.style.setProperty("--c-desk1", THEMES[name].desk[0]);
     root.style.setProperty("--c-desk2", THEMES[name].desk[1]);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = themeColor("bg");
-    try { localStorage.setItem("ylabz.theme", name); } catch (e) { /* private mode */ }
+    if (meta) meta.content = retro.color("bg");
+    retro.store("theme", name);
     for (const fn of retro.listeners) fn(name);
-  },
-
-  // every load gets a random palette, never the same one twice in a row
-  randomTheme() {
-    let last = null;
-    try { last = localStorage.getItem("ylabz.theme"); } catch (e) { /* private mode */ }
-    const others = THEME_NAMES.filter(name => name !== last);
-    return others[Math.floor(Math.random() * others.length)];
   },
 
   nextTheme() {
     retro.applyTheme(THEME_NAMES[(THEME_NAMES.indexOf(retro.theme) + 1) % THEME_NAMES.length]);
   },
 
-  label() { return THEMES[retro.theme].label; },
-
-  // where a topic lives, and how its link should open
-  url(p) { return DRAFT.site + p.path + "/"; },
-  link(a, url) {
-    a.href = url;
-    if (DRAFT.newTab || /^https?:/.test(url)) { a.target = "_blank"; a.rel = "noopener"; }
-    return a;
-  },
-  open(url) {
-    if (DRAFT.newTab || /^https?:/.test(url)) {
-      const a = retro.link(document.createElement("a"), url);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } else {
-      window.location.href = url;
-    }
-  },
-  lucky() {
-    const demos = pages.filter(p => p.path !== "about");
-    return demos[Math.floor(Math.random() * demos.length)];
+  // One of `names` at random, never the one picked last time. Coming back
+  // with the browser's back button keeps what was there before.
+  pick(key, names) {
+    const last = retro.recall(key);
+    if (retro.cameBack() && names.includes(last)) return last;
+    const others = names.filter(name => name !== last);
+    return others[Math.floor(Math.random() * others.length)];
   },
 
-  // the banner as coloured spans
-  bannerHtml() {
-    return BANNER.map(line => [...line].map((ch, x) => {
-      let fg = "dim";
-      if (ch !== "░" && ch !== "▒") for (const [from, color] of BANNER_COLORS) if (x >= from) fg = color;
-      return `<span class="f-${fg}">${ch}</span>`;
-    }).join("")).join("\n");
+  randomTheme() { return retro.pick("theme", THEME_NAMES); },
+
+  cameBack() {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return !!nav && nav.type === "back_forward";
+    } catch (e) { return false; }
   },
 
-  // Draw a topic's preview picture into a canvas, w x h picture pixels,
-  // each shown as px screen pixels, in the colours of the theme.
-  paint(canvas, p, w, h, px) {
-    canvas.width = w;
-    canvas.height = h;
-    canvas.style.width = w * px + "px";
-    canvas.style.height = h * px + "px";
-    const src = DRAFT.files + (p.img || p.path + "/preview.jpg");
-    const want = src + " " + w + "x" + h + " " + retro.theme;
-    canvas.dataset.want = want;
-    let im = retro.images[src];
-    if (!im) {
-      im = retro.images[src] = new Image();
-      im.src = src;
-    }
-    const g = canvas.getContext("2d", { willReadFrequently: true });
-    const draw = () => {
-      if (canvas.dataset.want !== want) return;   // repainted for something else meanwhile
-      try {
-        g.putImageData(shrink(im, w, h), 0, 0);
-        dither(g, w, h);
-      } catch (e) { /* file:// pages cannot read pixels back */ }
-    };
-    if (im.complete && im.naturalWidth) { draw(); return; }
-    // no signal yet: static
-    const shades = [themeColor("bg"), themeColor("hi"), themeColor("dim")];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        g.fillStyle = shades[Math.floor(Math.random() * Math.random() * 3)];
-        g.fillRect(x, y, 1, 1);
-      }
-    }
-    im.addEventListener("load", draw, { once: true });
+  store(key, value) {
+    try { localStorage.setItem("ylabz." + key, value); } catch (e) { /* private mode */ }
   },
-  images: {},
+
+  recall(key) {
+    try { return localStorage.getItem("ylabz." + key); } catch (e) { return null; }
+  },
 };
 
+// ---------- pictures ----------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 function hexToRgb(hex) {
@@ -171,17 +126,12 @@ function hexToRgb(hex) {
   return [n >> 16, (n >> 8) & 255, n & 255];
 }
 
-function themeColor(key) {
-  const t = THEMES[retro.theme];
-  return t[key] || t[FALLBACK[key]];
-}
-
-// reduce the canvas to the theme's palette with an ordered (Bayer) dither
-function dither(g, w, h) {
+// reduce the canvas g (w x h) to the theme's palette with an ordered (Bayer) dither
+retro.dither = function (g, w, h) {
   const seen = new Set();
   const palette = [];
   for (const key of ["bg", "hi", "dim", "fg", "red", "orange", "yellow", "green", "cyan", "blue", "magenta"]) {
-    const hex = themeColor(key);
+    const hex = retro.color(key);
     if (!seen.has(hex)) { seen.add(hex); palette.push(hexToRgb(hex)); }
   }
   const image = g.getImageData(0, 0, w, h);
@@ -201,7 +151,7 @@ function dither(g, w, h) {
     }
   }
   g.putImageData(image, 0, 0);
-}
+};
 
 // Shrink a picture to w x h (filling the frame) so that fine detail survives.
 // Most previews are thin bright lines on a dark ground, which plain averaging
@@ -211,7 +161,7 @@ function dither(g, w, h) {
 const SHRINK = 4;
 const scratch = document.createElement("canvas");
 
-function shrink(im, w, h) {
+retro.shrink = function (im, w, h) {
   const bw = w * SHRINK, bh = h * SHRINK;
   scratch.width = bw;
   scratch.height = bh;
@@ -258,12 +208,14 @@ function shrink(im, w, h) {
     }
   } else {
     // paper white becomes the theme's text colour
-    const paper = hexToRgb(themeColor("fg"));
+    const paper = hexToRgb(retro.color("fg"));
     for (let k = 0; k < o.length; k += 4) {
       for (let c = 0; c < 3; c++) o[k + c] = o[k + c] * paper[c] / 255;
     }
   }
   return out;
-}
+};
 
+
+// every load of the page gets a random palette
 retro.applyTheme(retro.randomTheme());

@@ -1,6 +1,44 @@
-// Draft A "Pocket": one topic on the screen, flip with the pad or a swipe.
+// Mobile homepage "Pocket": one topic on the screen, flip with the pad or a swipe.
 (() => {
   "use strict";
+
+  document.body.insertAdjacentHTML("afterbegin", `
+<main id="device">
+  <div id="brand"><span class="f-dim">▓▒░</span> Y-LABZ <span class="f-orange">POCKET</span> <span class="f-dim">░▒▓</span><span id="led"></span></div>
+
+  <div id="bezel">
+    <div id="lcd" class="scan">
+      <div id="lcd-top"><span id="os">Y-LABZ OS 2.6</span><span id="count">01/12</span></div>
+      <a id="shot" aria-label="Open this topic"><canvas class="pic" id="pic"></canvas></a>
+      <div id="meta"><span id="tag"></span><span id="path" class="f-cyan"></span><span id="date" class="f-dim"></span></div>
+      <h1 id="title"></h1>
+      <p id="desc"></p>
+    </div>
+  </div>
+
+  <div id="dots" aria-hidden="true"></div>
+
+  <div id="pad">
+    <div id="dpad">
+      <button id="up" aria-label="Previous topic">▲</button>
+      <button id="left" aria-label="Previous topic">◄</button>
+      <span id="hub"></span>
+      <button id="right" aria-label="Next topic">►</button>
+      <button id="down" aria-label="Next topic">▼</button>
+    </div>
+    <div id="ab">
+      <div class="round"><button id="b" aria-label="Open a random topic">B</button><span>LUCKY</span></div>
+      <div class="round"><button id="a" aria-label="Open this topic">A</button><span>OPEN</span></div>
+    </div>
+  </div>
+
+  <div id="pills">
+    <button id="theme">THEME</button>
+    <button id="coffee">♥ COFFEE</button>
+    <button id="classic">CLASSIC</button>
+  </div>
+</main>
+`);
 
   const PX = 3;   // screen pixels per picture pixel
   const $ = id => document.getElementById(id);
@@ -48,7 +86,7 @@
   $("b").onclick = () => { show(pages.indexOf(retro.lucky()), 1); setTimeout(open, 350); };
   $("theme").onclick = () => retro.nextTheme();
   $("coffee").onclick = () => retro.open(KOFI);
-  $("classic").onclick = () => retro.open(DRAFT.site + "classic/");
+  $("classic").onclick = () => retro.open(SITE.pages + "classic/");
 
   // swipe across the screen
   let startX = null;
