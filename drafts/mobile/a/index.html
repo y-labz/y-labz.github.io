@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Y-Labz. mobile draft A: Pocket</title>
+    <meta name="theme-color" content="#1a1b26" />
+    <link rel="preload" href="../../../fonts/TerminusTTF-4.49.3.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="stylesheet" href="../../../css/terminus.css" />
+    <link rel="stylesheet" href="../common.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <!-- Draft A: a handheld console. One topic on the screen at a time. -->
+    <main id="device">
+      <div id="brand"><span class="f-dim">▓▒░</span> Y-LABZ <span class="f-orange">POCKET</span> <span class="f-dim">░▒▓</span><span id="led"></span></div>
+
+      <div id="bezel">
+        <div id="lcd" class="scan">
+          <div id="lcd-top"><span id="os">Y-LABZ OS 2.6</span><span id="count">01/12</span></div>
+          <a id="shot" aria-label="Open this topic"><canvas class="pic" id="pic"></canvas></a>
+          <div id="meta"><span id="tag"></span><span id="path" class="f-cyan"></span><span id="date" class="f-dim"></span></div>
+          <h1 id="title"></h1>
+          <p id="desc"></p>
+        </div>
+      </div>
+
+      <div id="dots" aria-hidden="true"></div>
+
+      <div id="pad">
+        <div id="dpad">
+          <button id="up" aria-label="Previous topic">▲</button>
+          <button id="left" aria-label="Previous topic">◄</button>
+          <span id="hub"></span>
+          <button id="right" aria-label="Next topic">►</button>
+          <button id="down" aria-label="Next topic">▼</button>
+        </div>
+        <div id="ab">
+          <div class="round"><button id="b" aria-label="Open a random topic">B</button><span>LUCKY</span></div>
+          <div class="round"><button id="a" aria-label="Open this topic">A</button><span>OPEN</span></div>
+        </div>
+      </div>
+
+      <div id="pills">
+        <button id="theme">THEME</button>
+        <button id="coffee">♥ COFFEE</button>
+        <button id="classic">CLASSIC</button>
+      </div>
+    </main>
+
+    <script src="../config.js"></script>
+    <script src="../../../js/quotes.js"></script>
+    <script src="../../../js/pages.js"></script>
+    <script src="../common.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Y-Labz. mobile draft C: Teletext</title>
+    <meta name="theme-color" content="#1a1b26" />
+    <link rel="preload" href="../../../fonts/TerminusTTF-4.49.3.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="stylesheet" href="../../../css/terminus.css" />
+    <link rel="stylesheet" href="../common.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <!-- Draft C: a teletext service. Page 100 is the index, every topic has a page of its own. -->
+    <main id="tt">
+      <header id="head"><span>P<span id="pno">100</span></span><span class="f-green">Y-LABZ</span><span id="seek" class="f-yellow">100</span><span id="clock"></span></header>
+
+      <section id="index">
+        <div id="hero"><pre id="banner" aria-label="Y-LABZ"></pre></div>
+        <p class="band b-yellow">MATH · CODE · MAGIC<span>1/1</span></p>
+        <nav id="rows" aria-label="Topics"></nav>
+        <p id="quote" class="f-cyan"></p>
+        <p class="band b-magenta">♥ COFFEE FUND<span>ko-fi.com/ylabz</span></p>
+      </section>
+
+      <section id="sub" hidden>
+        <p class="band b-blue" id="sub-band"><span id="sub-tag"></span><span id="sub-path"></span></p>
+        <h1 id="sub-title"></h1>
+        <a id="sub-shot" aria-label="Open this topic"><canvas class="pic" id="pic"></canvas></a>
+        <p id="sub-desc"></p>
+        <p id="sub-date" class="f-dim"></p>
+        <p id="sub-hint">Press <span class="f-green">GREEN</span> to open this page</p>
+      </section>
+    </main>
+
+    <!-- the four coloured keys of a teletext remote -->
+    <nav id="fastext">
+      <button id="k-red"></button>
+      <button id="k-green"></button>
+      <button id="k-yellow"></button>
+      <button id="k-blue"></button>
+    </nav>
+
+    <script src="../config.js"></script>
+    <script src="../../../js/quotes.js"></script>
+    <script src="../../../js/pages.js"></script>
+    <script src="../common.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+/* Draft B "Scroll": the desktop terminal, unrolled into one column */
+body { padding-bottom: 52px; }
+
+#bar {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; justify-content: space-between;
+  padding: 5px 10px;
+  font-size: 16px;
+  color: var(--c-barfg); background: var(--c-bar);
+}
+
+main { max-width: 460px; margin: 0 auto; padding: 14px 12px 8px; }
+
+#banner { font-size: 24px; line-height: 1; }
+#tagline { margin-top: 10px; line-height: 1.15; }
+#palette { margin-top: 6px; display: flex; }
+#palette i { width: 24px; height: 12px; }
+
+.prompt { margin-top: 18px; white-space: nowrap; }
+#total { margin-top: 4px; font-size: 16px; }
+
+/* one topic: a box with its number and type sitting on the top border */
+#list { margin-top: 16px; display: grid; gap: 18px; }
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  padding: 14px 8px 10px;
+  border: 2px solid var(--c-frame);
+  animation: appear 0.2s steps(3) both;
+  animation-delay: calc(var(--i) * 60ms + 500ms);
+}
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+.card .no, .card .tag {
+  position: absolute; top: -10px;
+  padding: 0 6px;
+  background: var(--c-bg);
+  font-size: 16px;
+}
+.card .no { left: 8px; color: var(--c-green); }
+.card .tag { right: 8px; }
+.card canvas { border: 1px solid var(--c-frame); }
+.card .info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card .title { font-size: 18px; line-height: 1.05; color: var(--c-orange); }
+.card .path { font-size: 16px; color: var(--c-cyan); }
+.card .date { font-size: 14px; color: var(--c-dim); margin-top: auto; }
+.card .desc { grid-column: 1 / -1; font-size: 16px; line-height: 1.1; color: var(--c-fg); }
+.card:active { background: var(--c-sel); border-color: var(--c-sel); }
+.card:active * { color: var(--c-selfg) !important; background: none; }
+
+#quote { margin-top: 22px; line-height: 1.15; }
+#kofi { display: block; margin-top: 14px; padding: 8px 0; line-height: 1.2; }
+.nowrap { white-space: nowrap; }
+
+/* function keys, always in reach of the thumb */
+#keys {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: flex;
+  background: var(--c-bg);
+  border-top: 2px solid var(--c-frame);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#keys button { flex: 1; padding: 14px 0; font-size: 16px; color: var(--c-barfg); background: var(--c-bar); margin: 4px 2px; white-space: nowrap; }
+#keys b { font-weight: normal; color: var(--c-orange); }
+#keys button:active { background: var(--c-sel); color: var(--c-selfg); }
+#keys button:active b { color: var(--c-selfg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+}

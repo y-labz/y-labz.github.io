@@ -1,0 +1,55 @@
+/* Shared by the mobile homepage drafts: colours, font and pixel basics.
+   The colours (--c-*) are set by common.js. */
+:root {
+  --c-bg: #1a1b26; --c-hi: #24283b; --c-fg: #c0caf5; --c-dim: #565f89;
+  --c-red: #f7768e; --c-orange: #ff9e64; --c-yellow: #e0af68; --c-green: #9ece6a;
+  --c-cyan: #2ac3de; --c-blue: #7aa2f7; --c-magenta: #bb9af7;
+  --c-frame: #565f89; --c-sel: #ff9e64; --c-selfg: #1a1b26; --c-bar: #343b58; --c-barfg: #c0caf5;
+  --c-desk1: #0d0e14; --c-desk2: #16171f;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { background: var(--c-bg); }
+
+body {
+  font-family: "font0", "Courier New", Courier, monospace;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--c-fg);
+  background: var(--c-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+canvas.pic { display: block; image-rendering: pixelated; }
+pre { font: inherit; }
+
+.f-bg { color: var(--c-bg); }
+.f-fg { color: var(--c-fg); }
+.f-dim { color: var(--c-dim); }
+.f-red { color: var(--c-red); }
+.f-orange { color: var(--c-orange); }
+.f-yellow { color: var(--c-yellow); }
+.f-green { color: var(--c-green); }
+.f-cyan { color: var(--c-cyan); }
+.f-blue { color: var(--c-blue); }
+.f-magenta { color: var(--c-magenta); }
+
+/* scanlines over a screen: add class "scan" to a positioned element */
+.scan::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.18) 2px 3px);
+}
+
+.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .blink { animation: none; }
+}
