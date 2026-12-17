@@ -137,6 +137,23 @@ button.primary:hover { color: var(--bg); background: var(--cyan); border-color: 
 }
 #text-zh p { max-width: 42em; }
 
+/* the closing line of the story: a tip jar */
+.notes .coffee {
+  margin: 18px 0 2px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  color: var(--yellow);
+}
+.kofi {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+  text-decoration: none;
+}
+.kofi:hover { color: var(--bg); background: var(--orange); }
+
 footer { text-align: center; margin: 16px 0 8px; }
 
 @media (min-width: 761px) {
