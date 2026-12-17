@@ -227,9 +227,10 @@ class Sandbox {
         if (mode === "temperature") idx = T[k] * 255;
         else if (s) { d[o] = WALLC[0]; d[o + 1] = WALLC[1]; d[o + 2] = WALLC[2]; d[o + 3] = 255; continue; }
         else {
-          // next to the frictionless floor/lid only du_y/dx counts
-          const w = (x === 0 || x === nx - 1) ? 0
-            : (y < 2 || y > ny - 3) ? (sim.uy[k + 1] - sim.uy[k - 1]) * 0.5 : sim.curl(k);
+          // the inlet and outlet columns show the spin of the fluid next to
+          // them; next to the frictionless floor/lid only du_y/dx counts
+          const kc = y * nx + (x < 1 ? 1 : x > nx - 3 ? nx - 3 : x);
+          const w = (y < 2 || y > ny - 3) ? (sim.uy[kc + 1] - sim.uy[kc - 1]) * 0.5 : sim.curl(kc);
           idx = (0.5 + w * scale) * 255;   // clockwise (w < 0) = cyan side
         }
         idx = idx < 0 ? 0 : idx > 255 ? 255 : idx | 0;
@@ -313,6 +314,22 @@ raBtn.onclick = () => {
 };
 
 //-----------------------------------------------------
+// story text: English / Chinese tabs (English unless the visitor chose Chinese)
+function showLang(lang) {
+  for (const l of ["en", "zh"]) {
+    const on = l === lang, tab = document.getElementById("tab-" + l);
+    document.getElementById("text-" + l).hidden = !on;
+    tab.classList.toggle("on", on);
+    tab.setAttribute("aria-selected", on);
+  }
+  document.getElementById("notes-title").textContent = lang === "zh" ? "// 故事" : "// the story";
+  try { localStorage.setItem("fluid-lang", lang); } catch (e) { /* private mode */ }
+}
+document.getElementById("tab-en").onclick = () => showLang("en");
+document.getElementById("tab-zh").onclick = () => showLang("zh");
+try { if (localStorage.getItem("fluid-lang") === "zh") showLang("zh"); } catch (e) { /* ignore */ }
+
+//-----------------------------------------------------
 // main loop
 const stCh = document.getElementById("ch-status");
 const stRb = document.getElementById("rb-status");
@@ -325,7 +342,9 @@ function frame(now) {
   for (const sb of live) { sb.update(dt, budget); sb.render(); }
   if (now - statusAt > 400) {
     statusAt = now;
+    const pump = channel.sim.pump;   // below 1 while the inlet eases off
     stCh.textContent = `Re ${Math.round(RE_U * RE_D / channel.sim.nu)} · ` +
+      (pump < 0.9 ? `pump ${Math.round(pump * 100)}% · ` : "") +
       `${fmt(channel.particles.length)} debris · ${fmt(channel.stepsPerSec)} steps/s`;
     stRb.textContent = `Ra ${convection.Ra.toExponential(0).replace("e+", "e")} · Pr ${PR} · ` +
       `${fmt(convection.particles.length)} debris · ${fmt(convection.stepsPerSec)} steps/s`;
