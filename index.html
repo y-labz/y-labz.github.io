@@ -6,6 +6,12 @@
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Phones keep the classic homepage until the terminal has a mobile version.
+      if (window.matchMedia("(max-width: 760px), (max-height: 440px)").matches) {
+        location.replace("classic/");
+      }
+    </script>
     <title>Y-Labz.</title>
     <meta name="description" content="Math, Coding & Magic | Warm-up sessions | Playground" />
     <meta name="theme-color" content="#9ECE6A" />
@@ -20,14 +26,34 @@
     <meta property="og:image" content="https://y-labz.github.io/icon/preview.jpg" />
 
     <link rel="stylesheet" href="css/terminus.css" />
-    <link rel="stylesheet" href="css/terminal.css" />
+    <link rel="stylesheet" href="css/home.css" />
   </head>
 
   <body>
-    <div id="log"></div>
+    <main id="win">
+      <div id="titlebar">
+        <button id="closebox" type="button" title="Power off" aria-label="Power off"></button>
+        <span id="wintitle">y-labz</span>
+        <button id="zoombox" type="button" title="Full screen" aria-label="Full screen"></button>
+      </div>
+      <div id="crt">
+        <div id="stage">
+          <!-- the terminal is drawn here as a grid of characters -->
+          <div id="screen" aria-hidden="true"></div>
+          <canvas id="pic" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- the same topics as plain links, for screen readers and keyboard tabbing -->
+    <nav id="plain" aria-label="Topics"></nav>
+
+    <noscript>
+      <p class="nojs">Y-Labz: math, code &amp; magic. This page needs JavaScript to draw its terminal.</p>
+    </noscript>
+
     <script src="js/quotes.js"></script>
-    <script src="js/terminal.js"></script>
-    <script src="js/index.js"></script>
+    <script src="js/pages.js"></script>
+    <script src="js/home.js"></script>
   </body>
 </html>
-
