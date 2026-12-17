@@ -867,8 +867,6 @@
       plain.appendChild(a);
     }
 
-    applyTheme(recall("theme") || "tokyo");
-    applyCrt(recall("crt") !== "0");
     fit();
 
     document.addEventListener("keydown", onKey);
@@ -893,6 +891,17 @@
     try { booted = sessionStorage.getItem("ylabz.booted") === "1"; } catch (e) { /* private mode */ }
     boot(!booted);
   }
+
+  // Every load of the page gets a random palette, never the same one twice
+  // in a row. It is set before anything is drawn, so there is no flash of
+  // another theme. F2 or the theme command still switch it during a visit.
+  function randomTheme() {
+    const last = recall("theme");
+    const others = THEME_NAMES.filter(name => name !== last);
+    return others[Math.floor(Math.random() * others.length)];
+  }
+  applyTheme(randomTheme());
+  applyCrt(recall("crt") !== "0");
 
   // wait for the pixel font, so the grid is measured with the right glyphs
   const fontReady = document.fonts && document.fonts.load ? document.fonts.load("20px font0") : Promise.resolve();
