@@ -1,13 +1,12 @@
-// Shared by the homepage (js/home.js on desktop, mobile/*.js on phones) and
-// by the demo pages that dress like it (js/retro-page.js): the colour
+// Shared by the homepage (js/home.js on desktop, mobile/scroll.js on phones)
+// and by the demo pages that dress like it (js/retro-page.js): the colour
 // palettes, the pick of one palette per visit, and the code that turns a
 // preview picture into a few dithered colours.
 //
 // Loaded in the <head>, so that the palette is set before anything is drawn.
-// A visit keeps one palette, and on a phone one of three looks, across
-// pages. The first page of a visit picks them at random, and a page that
-// loads this file with data-reload="reroll" (the homepage) picks again when
-// it is refreshed.
+// A visit keeps one palette across pages. The first page of a visit picks
+// one at random, and a page that loads this file with data-reload="reroll"
+// (the homepage) picks again when it is refreshed.
 //-----------------------------------------------------
 "use strict";
 
@@ -252,18 +251,47 @@ retro.reroll = !!document.currentScript && document.currentScript.dataset.reload
 retro.applyTheme(retro.visit("theme", THEME_NAMES, retro.reroll));
 
 // ---------- the look ----------
-// A wide screen gets the desktop look. A phone gets one of three, picked
-// like the palette: at random, kept for the visit. The homepage and the
-// pages that dress like it read it from <html data-look="...">: desk,
-// pocket, scroll or teletext. (This file must come after the viewport meta.)
-retro.LOOKS = ["pocket", "scroll", "teletext"];
+// A wide screen gets the desktop look (desk). A phone gets the scroll
+// terminal (scroll). The homepage and the pages that dress like it read it
+// from <html data-look="...">: desk or scroll. (This file must come after
+// the viewport meta.)
 retro.setLook = function (name) {
   retro.look = name;   // "" on a wide screen
-  if (name) retro.store("layout", name);
   document.documentElement.dataset.look = name || "desk";
 };
-retro.setLook(window.matchMedia("(max-width: 760px), (max-height: 440px)").matches
-  ? retro.visit("layout", retro.LOOKS, retro.reroll) : "");
+retro.setLook(window.matchMedia("(max-width: 760px), (max-height: 440px)").matches ? "scroll" : "");
+
+// Desktop window geometry shared by the homepage and every dressed subpage
+// so the window frame stays the exact same size and position across pages.
+const DESK_COLS = 110;
+const DESK_ROWS = 34;
+retro.fitDesk = function () {
+  if (retro.look) return null;
+  const chromeW = 80;    // 2*2 border + 2*14 padding + 16+24 body padding + 8
+  const chromeH = 106;   // 2*2 border + 26 titlebar + 2*14 padding + 16+24 body padding + 8
+  let fs = Math.floor(Math.min(
+    (window.innerWidth - chromeW) / (DESK_COLS / 2),
+    (window.innerHeight - chromeH) / DESK_ROWS
+  ));
+  fs -= fs % 2;
+  fs = Math.max(10, Math.min(40, fs));
+  const winW = DESK_COLS * (fs / 2) + 28 + 4;
+  const winH = DESK_ROWS * fs + 26 + 28 + 4;
+  const root = document.documentElement;
+  root.style.setProperty("--desk-fs", fs + "px");
+  root.style.setProperty("--win-w", winW + "px");
+  root.style.setProperty("--win-h", winH + "px");
+  return { fs, winW, winH };
+};
+retro.fitDesk();
+{
+  let deskResizeTimer = 0;
+  window.addEventListener("resize", () => {
+    if (retro.look) return;
+    clearTimeout(deskResizeTimer);
+    deskResizeTimer = setTimeout(() => retro.fitDesk(), 60);
+  });
+}
 
 // A page that the browser's back button brings back as it was did not run
 // this file again: catch up if the palette changed on the page in between.

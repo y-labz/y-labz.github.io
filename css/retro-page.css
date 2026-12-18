@@ -2,15 +2,13 @@
    around the page the same furniture as the homepage the visitor came from.
    js/retro.js puts the look on <html data-look="...">:
 
-     desk      wide screens: a pixel window with a pinstriped title bar
-     pocket    phones: the handheld console
-     scroll    phones: the terminal, with function keys
-     teletext  phones: page number, coloured bands, four coloured keys
+     desk    wide screens: a pixel window with a pinstriped title bar
+     scroll  phones: the terminal, with function keys
 
    Load this file after the page's own stylesheet, with js/retro.js in the
-   <head>, and js/pages.js and js/retro-page.js first in the <body>. The page
-   itself is expected to be made of <section class="panel"> boxes that start
-   with an <h2>.
+   <head>, and js/retro-page.js first in the <body>. The page itself is
+   expected to be made of <section class="panel"> boxes that start with an
+   <h2>.
 
    A page keeps its own colour names (--bg, --panel, --cyan ...); here they
    are pointed at the palette (--c-*), which js/retro.js sets. The second
@@ -57,33 +55,65 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- desk: a window on the dithered desktop ---------- */
-html[data-look="desk"] { --pad: 12px; }
+/* ---------- desk: the exact same window on the dithered desktop ---------- */
 html[data-look="desk"] {
+  --pad: 14px;
+  height: 100%;
+  overflow: hidden;
   background: repeating-conic-gradient(var(--c-desk1, #0d0e14) 0% 25%, var(--c-desk2, #16171f) 0% 50%) 0 0 / 4px 4px;
 }
 html[data-look="desk"] body {
-  max-width: calc(var(--page-width, 960px) + 2 * var(--pad) + 4px);
-  margin: 16px auto 28px;
+  height: 100%;
+  margin: 0;
+  padding: 16px 24px 24px 16px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  overflow: hidden;
+}
+html[data-look="desk"] #retro-win {
+  box-sizing: border-box;
+  width: var(--win-w, 1132px);
+  height: var(--win-h, 738px);
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   border: 2px solid var(--c-dim, #565f89);
   box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);   /* hard pixel shadow, no blur */
+  view-transition-name: retro-win;
 }
 
 /* the title bar: the close box goes home, the box on the right changes colours */
 html[data-look="desk"] #retro-bar {
-  height: 28px;
-  margin: 0 calc(-1 * var(--pad)) var(--pad);
+  box-sizing: border-box;
+  flex: none;
+  height: 26px;
+  margin: 0;
   padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
+  z-index: 2;
   border-bottom: 2px solid var(--c-dim, #565f89);
   background:
     linear-gradient(var(--panel), var(--panel)) top / 100% 5px no-repeat,
     linear-gradient(var(--panel), var(--panel)) bottom / 100% 5px no-repeat,
     repeating-linear-gradient(to bottom, var(--panel) 0 2px, var(--c-dim, #565f89) 2px 4px);
 }
+html[data-look="desk"] #retro-screen {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--pad);
+  background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-dim, #565f89) var(--bg);
+  view-transition-name: retro-screen;
+}
+html[data-look="desk"] #retro-screen:focus { outline: none; }
 #retro-title {
   line-height: 24px;
   padding: 0 12px;
@@ -128,57 +158,6 @@ html[data-look="desk"] #retro-bar {
   #retro-bar #retro-theme:hover { border-color: var(--c-sel, #FF9E64); }
 }
 
-/* ---------- pocket: the page is the screen of the handheld ---------- */
-html[data-look="pocket"] { --pad: 16px; --keys: 50px; background: var(--c-hi); }
-html[data-look="pocket"] body {
-  position: relative;
-  z-index: 0;
-  background: var(--c-hi);            /* the plastic */
-  padding-bottom: calc(26px + var(--keys) + env(safe-area-inset-bottom));
-}
-/* the dark bezel and the lit screen, behind everything on the page */
-html[data-look="pocket"] body::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 30px; left: 5px; right: 5px;
-  bottom: calc(10px + var(--keys) + env(safe-area-inset-bottom));
-  background: var(--c-bg);
-  border: 7px solid var(--c-desk1);
-  border-radius: 8px 8px 28px 8px;
-  box-shadow: 0 0 0 2px var(--c-dim);
-}
-html[data-look="pocket"] #retro-bar { margin-bottom: 6px; }
-#rp-brand {
-  height: 30px; line-height: 30px;
-  text-align: center; letter-spacing: 1px;
-  color: var(--c-fg);
-  position: relative;
-}
-#rp-brand span { color: var(--c-dim); }
-#rp-led {
-  position: absolute; left: -6px; top: 11px; width: 8px; height: 8px;
-  background: var(--c-red); box-shadow: 0 0 6px var(--c-red);
-}
-#rp-top {
-  display: flex; justify-content: space-between; gap: 8px;
-  margin: 11px -4px 0;
-  padding: 3px 6px;
-  color: var(--c-barfg); background: var(--c-bar);
-  white-space: nowrap;
-}
-html[data-look="pocket"] #retro-keys {
-  justify-content: center; align-items: center; gap: 12px;
-  height: calc(var(--keys) + env(safe-area-inset-bottom));
-  background: var(--c-hi);
-  border-top: 2px solid var(--c-dim);
-}
-html[data-look="pocket"] #retro-keys button {
-  font-size: 14px; padding: 10px 14px; border-radius: 14px;
-  color: var(--c-fg); background: var(--c-desk1);
-}
-html[data-look="pocket"] #retro-keys button:active { color: var(--c-sel); }
-
 /* ---------- scroll: the terminal ---------- */
 html[data-look="scroll"] { --pad: 8px; --keys: 54px; }
 #rs-bar {
@@ -204,48 +183,15 @@ html[data-look="scroll"] #retro-keys button {
   color: var(--c-barfg); background: var(--c-bar);
   white-space: nowrap;
 }
-html[data-look="scroll"] #retro-keys b { font-weight: normal; color: var(--c-orange); }
-html[data-look="scroll"] #retro-keys button:active { background: var(--c-sel); color: var(--c-selfg); }
-html[data-look="scroll"] #retro-keys button:active b { color: var(--c-selfg); }
-
-/* ---------- teletext: page number, bands of flat colour, coloured keys ---------- */
-html[data-look="teletext"] { --pad: 8px; --keys: 58px; }
-#rt-head {
-  display: flex; justify-content: space-between;
-  padding: 10px 0 8px;
-  font-size: 20px;
+html[data-look="scroll"] #retro-keys b {
+  font-weight: normal;
   color: var(--c-fg);
-}
-#rt-head .name { color: var(--c-green); }
-#rt-head .seek { color: var(--c-yellow); }
-#rt-band {
-  display: flex; justify-content: space-between;
-  margin: 0 0 8px;
-  padding: 4px 8px;
-  font-size: 20px;
-  color: var(--c-bg); background: var(--c-blue);
-}
-html[data-look="teletext"] #retro-keys {
-  gap: 4px;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: var(--c-bg);
+  padding: 2px 3px;
+  margin-right: 2px;
 }
-html[data-look="teletext"] #retro-keys button { flex: 1; padding: 13px 0; font-size: 18px; color: var(--c-bg); }
-html[data-look="teletext"] #retro-keys button:nth-child(1) { background: var(--c-red); }
-html[data-look="teletext"] #retro-keys button:nth-child(2) { background: var(--c-green); }
-html[data-look="teletext"] #retro-keys button:nth-child(3) { background: var(--c-yellow); }
-html[data-look="teletext"] #retro-keys button:nth-child(4) { background: var(--c-blue); }
-html[data-look="teletext"] #retro-keys button:active { filter: brightness(1.3); }
-/* the page's boxes lose their frames: each starts with a band instead */
-html[data-look="teletext"] .panel {
-  border: 0;
-  background: none;
-  padding-left: 0; padding-right: 0;
+html[data-look="scroll"] #retro-keys button:active { background: var(--c-sel); color: var(--c-selfg); }
+html[data-look="scroll"] #retro-keys button:active b { background: transparent; color: var(--c-selfg); }
+@media (max-width: 360px) {
+  html[data-look="scroll"] #retro-keys button { font-size: 14px; }
 }
-html[data-look="teletext"] .panel > h2 {
-  padding: 4px 8px;
-  color: var(--c-bg); background: var(--c-yellow);
-}
-html[data-look="teletext"] .panel:nth-of-type(3n+2) > h2 { background: var(--c-cyan); }
-html[data-look="teletext"] .panel:nth-of-type(3n) > h2 { background: var(--c-magenta); }
-html[data-look="teletext"] .panel > h2 :not(button) { color: inherit; }

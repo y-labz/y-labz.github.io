@@ -397,18 +397,34 @@
 
   // the largest even font size at which the whole grid fits in the window
   function fit() {
-    const chromeW = 2 * 2 + 2 * 14 + 16 + 24 + 8;
-    const chromeH = 2 * 2 + 26 + 2 * 14 + 16 + 24 + 8;
-    let size = Math.floor(Math.min((window.innerWidth - chromeW) / (COLS / 2), (window.innerHeight - chromeH) / ROWS));
-    size -= size % 2;
-    fs = Math.max(10, Math.min(40, size));
-    root.style.setProperty("--fs", fs + "px");
-    const probe = document.createElement("span");
-    probe.textContent = "M".repeat(20);
-    probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
-    screenEl.appendChild(probe);
-    cw = probe.getBoundingClientRect().width / 20 || fs / 2;
-    probe.remove();
+    const desk = retro.fitDesk();
+    let size;
+    if (desk) {
+      size = desk.fs;
+    } else {
+      const chromeW = 2 * 2 + 2 * 14 + 16 + 24 + 8;
+      const chromeH = 2 * 2 + 26 + 2 * 14 + 16 + 24 + 8;
+      size = Math.floor(Math.min((window.innerWidth - chromeW) / (COLS / 2), (window.innerHeight - chromeH) / ROWS));
+      size -= size % 2;
+      size = Math.max(10, Math.min(40, size));
+    }
+    const maxScreenW = (desk ? desk.winW : window.innerWidth - 48) - 32;
+    const measure = s => {
+      root.style.setProperty("--fs", s + "px");
+      const probe = document.createElement("span");
+      probe.textContent = "M".repeat(20);
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+      screenEl.appendChild(probe);
+      const w = probe.getBoundingClientRect().width / 20 || s / 2;
+      probe.remove();
+      return w;
+    };
+    fs = size;
+    cw = measure(fs);
+    while (fs > 10 && Math.floor(COLS * cw) > maxScreenW) {
+      fs -= 2;
+      cw = measure(fs);
+    }
     screenEl.style.width = COLS * cw + "px";
     screenEl.style.height = ROWS * fs + "px";
     document.getElementById("wintitle").textContent = `y-labz — ${USER}@tty1 — ${COLS}×${ROWS}`;
@@ -585,6 +601,16 @@
     state.bootLines = [];
     state.revealed = 0;
     state.typed = 0;
+    if (skip) {
+      state.mode = "main";
+      state.typed = LS_COMMAND.length;
+      state.revealed = pages.length;
+      if (!state.msg.length) sayQuote();
+      draw();
+      paintPreview();
+      try { sessionStorage.setItem("ylabz.booted", "1"); } catch (e) { /* private mode */ }
+      return;
+    }
     paintPreview();
 
     const say1 = async (segs, ms) => {
@@ -764,7 +790,9 @@
   retro.onTheme(() => { if (state.mode === "main") { draw(); paintPreview(); } });
   applyCrt(recall("crt") !== "0");
 
-  // wait for the pixel font, so the grid is measured with the right glyphs
-  const fontReady = document.fonts && document.fonts.load ? document.fonts.load("20px font0") : Promise.resolve();
-  Promise.race([fontReady, new Promise(resolve => setTimeout(resolve, 1500))]).then(start, start);
+  start();
+  // re-measure once the pixel font finishes loading, if it wasn't cached yet
+  if (document.fonts && document.fonts.load && !document.fonts.check(fs + "px font0")) {
+    document.fonts.load(fs + "px font0").then(() => { fit(); draw(); paintPreview(); }, () => {});
+  }
 })();

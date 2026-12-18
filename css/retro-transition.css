@@ -2,10 +2,8 @@
    (the homepage and the pages that dress like it). Each look has its own,
    see <html data-look> in js/retro.js:
 
-     desk      a pixel dissolve: the new page appears in 8px squares
-     pocket    the handheld's screen fades out in three shades, then in
-     scroll    the terminal scrolls: the new page pushes the old one up
-     teletext  the screen goes blank and the new page arrives row by row
+     desk    the window holds still; the screen wipes in like a CRT raster
+     scroll  the terminal scrolls: the new page pushes the old one up
 
    Both pages must load this file. Browsers without page-to-page view
    transitions just switch pages. */
@@ -16,38 +14,37 @@
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
-/* desk: the old page stays underneath; the new one shows through a mask of
-   2 x 2 squares, first one of the four, then two, three, all */
-html[data-look="desk"]::view-transition-new(root) {
-  mask-size: 16px 16px;
-  animation: retro-dissolve 0.36s step-end both;
-}
-@keyframes retro-dissolve {
-  0%   { mask-image: linear-gradient(transparent, transparent); }
-  10%  { mask-image: conic-gradient(#000 25%, transparent 0); }
-  35%  { mask-image: repeating-conic-gradient(#000 0 25%, transparent 0 50%); }
-  60%  { mask-image: conic-gradient(#000 75%, transparent 0); }
-  85%  { mask-image: none; }
-}
+/* desk: the dithered desktop and window frame stay put while the title bar
+   cross-fades and the new screen content sweeps in top-to-bottom */
+::view-transition-group(retro-win),
+::view-transition-group(retro-screen) { animation: none; }
+::view-transition-old(retro-win) { animation: retro-win-out 0.18s linear both; }
+::view-transition-new(retro-win) { animation: retro-win-in 0.18s linear both; }
+@keyframes retro-win-out { to { opacity: 0; } }
+@keyframes retro-win-in { from { opacity: 0; } }
 
-/* pocket: like the homepage's flick from topic to topic, with a blank
-   screen in between */
-html[data-look="pocket"]::view-transition-old(root) { animation: retro-lcd-out 0.18s steps(3) both; }
-html[data-look="pocket"]::view-transition-new(root) { animation: retro-lcd-in 0.18s steps(3, start) 0.2s both; }
-@keyframes retro-lcd-out { to { opacity: 0; transform: translateX(-12px); } }
-@keyframes retro-lcd-in { from { opacity: 0; transform: translateX(12px); } }
+::view-transition-image-pair(retro-screen) { isolation: auto; }
+::view-transition-old(retro-screen) {
+  animation: retro-screen-dim 0.34s steps(4) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(retro-screen) {
+  animation: retro-raster 0.34s steps(16) both;
+  mix-blend-mode: normal;
+}
+@keyframes retro-screen-dim {
+  to { filter: brightness(0.65); }
+}
+@keyframes retro-raster {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
 
 /* scroll: twelve jumps, a line feed each */
 html[data-look="scroll"]::view-transition-old(root) { animation: retro-feed-out 0.42s steps(12) both; }
 html[data-look="scroll"]::view-transition-new(root) { animation: retro-feed-in 0.42s steps(12) both; }
 @keyframes retro-feed-out { to { transform: translateY(-100%); } }
 @keyframes retro-feed-in { from { transform: translateY(100%); } }
-
-/* teletext: the old page is gone at once, the new one is uncovered from
-   the top in sixteen rows */
-html[data-look="teletext"]::view-transition-old(root) { opacity: 0; }
-html[data-look="teletext"]::view-transition-new(root) { animation: retro-rows 0.5s steps(16) 0.08s both; }
-@keyframes retro-rows { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }

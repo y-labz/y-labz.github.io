@@ -17,7 +17,7 @@
   --c-frame: #565f89;
   --c-sel: #ff9e64;
   --c-selfg: #1a1b26;
-  --c-bar: #24283b;
+  --c-bar: #343b58;
   --c-barfg: #c0caf5;
   --c-desk1: #0d0e14;
   --c-desk2: #16171f;
@@ -46,12 +46,18 @@ body {
 
 /* ---------- the window ---------- */
 #win {
+  width: var(--win-w);
+  height: var(--win-h);
+  display: flex;
+  flex-direction: column;
   border: 2px solid var(--c-dim);
   background: var(--c-bg);
   box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);   /* hard pixel shadow, no blur */
+  view-transition-name: retro-win;
 }
 
 #titlebar {
+  flex: none;
   height: 26px;
   display: flex;
   align-items: center;
@@ -108,9 +114,14 @@ body {
 /* ---------- the tube ---------- */
 #crt {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
   padding: 14px;
   background: var(--c-bg);
   overflow: hidden;
+  view-transition-name: retro-screen;
 }
 
 #stage {
@@ -229,6 +240,12 @@ body {
 }
 
 /* ---------- plain links: off screen until tabbed to ---------- */
+#plain {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
 #plain a {
   position: absolute;
   left: -9999px;

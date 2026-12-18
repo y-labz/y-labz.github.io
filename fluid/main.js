@@ -373,4 +373,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+channel.render();
+convection.render();
 requestAnimationFrame(frame);

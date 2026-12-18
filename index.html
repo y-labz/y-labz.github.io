@@ -23,18 +23,13 @@
     <link rel="stylesheet" href="css/retro-transition.css" />
     <script src="js/retro.js" data-reload="reroll"></script>
     <script>
-      // A wide screen gets the terminal window. A phone gets one of three
-      // mobile homepages: js/retro.js picks one at random, like the palette.
-      // The pick holds for one visit, and a refresh of this page picks again.
-      // Adding #pocket, #scroll or #teletext to the address asks for one of
-      // them by name.
-      var LAYOUT = (function () {
-        var asked = location.hash.slice(1);
-        if (retro.LOOKS.indexOf(asked) >= 0 && asked !== retro.look) retro.setLook(asked);
-        return retro.look;
-      })();
-      document.write(LAYOUT
-        ? '<link rel="stylesheet" href="mobile/common.css" /><link rel="stylesheet" href="mobile/' + LAYOUT + '.css" />'
+      // A wide screen gets the terminal window. A phone gets the scroll
+      // terminal (mobile/scroll.*), sharing the same palette. Adding #scroll
+      // to the address previews the mobile layout on a wide screen.
+      if (location.hash === "#scroll" && !retro.look) retro.setLook("scroll");
+      var MOBILE = retro.look === "scroll";
+      document.write(MOBILE
+        ? '<link rel="stylesheet" href="mobile/common.css" /><link rel="stylesheet" href="mobile/scroll.css" />'
         : '<link rel="stylesheet" href="css/home.css" />');
     </script>
   </head>
@@ -65,11 +60,11 @@
     <script src="js/quotes.js"></script>
     <script src="js/pages.js"></script>
     <script>
-      if (LAYOUT) {
-        // the mobile homepages bring their own markup
+      if (MOBILE) {
+        // the mobile homepage brings its own markup
         document.getElementById("win").remove();
         document.getElementById("plain").remove();
-        document.write('<script src="mobile/common.js"><\/script><script src="mobile/' + LAYOUT + '.js"><\/script>');
+        document.write('<script src="mobile/common.js"><\/script><script src="mobile/scroll.js"><\/script>');
       } else {
         document.write('<script src="js/home.js"><\/script>');
       }

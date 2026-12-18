@@ -1,4 +1,4 @@
-/* Shared by the three mobile homepages: colours, font and pixel basics.
+/* Mobile homepage (scroll): colours, font and pixel basics.
    The colours (--c-*) are set by js/retro.js. */
 :root {
   --c-bg: #1a1b26; --c-hi: #24283b; --c-fg: #c0caf5; --c-dim: #565f89;

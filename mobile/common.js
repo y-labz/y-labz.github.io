@@ -1,6 +1,6 @@
-// Shared by the three mobile homepages (pocket, scroll, teletext): links,
-// the banner and the preview pictures. Builds on js/retro.js, which holds
-// the palettes and the picture code, and needs js/pages.js.
+// Used by the mobile homepage (mobile/scroll.js): links, the banner and the
+// preview pictures. Builds on js/retro.js, which holds the palettes and the
+// picture code, and needs js/pages.js.
 //-----------------------------------------------------
 "use strict";
 
