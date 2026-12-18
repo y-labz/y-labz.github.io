@@ -101,7 +101,7 @@ const router = createRouter({
         ["lucky", "<b>F1</b> Lucky"],
         ["theme", "<b>F2</b> Theme"],
         ["coffee", "<b>F3</b> Coffee"],
-        ["classic", "<b>F4</b> Classic"],
+        ["top", "<b>F4</b> Top"],
       ]);
     } else {
       rsPrompt.hidden = false;
@@ -121,7 +121,6 @@ const mobileActions = {
   lucky: () => router.navigate(luckySlug()),
   theme: () => retro.nextTheme(),
   coffee: () => openTab(KOFI),
-  classic: () => { window.location.href = "classic/"; },
   top: () => window.scrollTo(0, 0),
 };
 

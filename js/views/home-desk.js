@@ -20,7 +20,7 @@ const LS_COMMAND = "ls -l /topics";
 
 const FKEYS = [
   ["F1", "Help", "help"], ["F2", "Theme", "theme"], ["F3", "Lucky", "lucky"], ["F4", "CRT", "crt"],
-  ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F9", "Classic", "classic"], ["F10", "Reboot", "reboot"],
+  ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F10", "Reboot", "reboot"],
 ];
 
 const HELP = [
@@ -36,7 +36,7 @@ const HELP = [
   [["  crt             ", "cyan"], ["scanlines and glow on / off", "fg"]],
   [["  lucky           ", "cyan"], ["open a random topic", "fg"]],
   [["  quote           ", "cyan"], ["another fortune", "fg"]],
-  [["  about  classic  ", "cyan"], ["about this lab / the old homepage", "fg"]],
+  [["  about           ", "cyan"], ["about this lab", "fg"]],
   [["  coffee          ", "cyan"], ["buy me a coffee at ko-fi.com/ylabz", "fg"]],
   [["  reboot  off     ", "cyan"], ["restart / power off", "fg"]],
   [],
@@ -474,7 +474,6 @@ export function mount(ctx) {
       openTab(KOFI);
     },
     about() { navigate("about"); },
-    classic() { window.location.href = "classic/"; },
     reboot() { boot(true); },
     off() { powerOff(); },
     clear() { state.msg = []; },
@@ -499,7 +498,7 @@ export function mount(ctx) {
     kofi: "coffee", "ko-fi": "coffee", donate: "coffee", tip: "coffee", tea: "coffee", beer: "coffee",
   };
   const VISIBLE_COMMANDS = [
-    "help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "classic", "reboot", "off", "clear",
+    "help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "reboot", "off", "clear",
   ];
 
   function exec(line) {

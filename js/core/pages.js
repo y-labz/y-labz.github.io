@@ -1,4 +1,4 @@
-// The topics of the lab, shared by the SPA homepage and classic/.
+// The topics of the lab for the SPA homepage and router.
 // To list a new demo, add an entry here, newest first.
 //   tag  : short type shown in the terminal list (phys, math, game, art, algo, text, info)
 //   date : day the page was first added
