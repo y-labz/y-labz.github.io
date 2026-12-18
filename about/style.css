@@ -1,0 +1,65 @@
+/* About page: scoped styles for SPA mount (.topic-about) */
+.topic-about .about-box {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  background: var(--panel);
+  border: 2px solid var(--c-green);
+  border-radius: 4px;
+}
+
+.topic-about #log {
+  color: var(--fg);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topic-about #banner {
+  font-size: 1rem;
+  line-height: 1;
+  white-space: pre;
+}
+
+.topic-about .f-dim { color: var(--c-dim); }
+.topic-about .f-green { color: var(--c-green); }
+.topic-about .f-yellow { color: var(--c-yellow); }
+.topic-about .f-orange { color: var(--c-orange); }
+.topic-about .f-red { color: var(--c-red); }
+.topic-about .f-magenta { color: var(--c-magenta); }
+
+.topic-about #statusbar {
+  color: var(--c-cyan);
+  background-color: color-mix(in srgb, var(--c-cyan) 18%, var(--bg));
+  padding: 1px 4px;
+}
+
+.topic-about a {
+  text-decoration: none;
+  color: var(--c-cyan);
+}
+
+.topic-about a:hover {
+  color: var(--c-green);
+}
+
+.topic-about .term-cursor,
+.topic-about .term-cursor-solid {
+  background: transparent;
+  width: auto;
+  color: var(--c-orange);
+}
+
+.topic-about footer {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  text-align: center;
+  font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+  .topic-about .about-box { padding: 10px 12px; }
+  .topic-about #log { font-size: 1rem; }
+}

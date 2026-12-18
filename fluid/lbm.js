@@ -44,7 +44,7 @@ function putEquilibrium(fo, N, k, r, vx, vy) {
   fo[8 * N + k] = r2 * (1 - 3 * b + 4.5 * b * b - vsq);
 }
 
-class LBM {
+export class LBM {
   constructor(o) {
     this.kind = o.kind;            // "channel" or "rb"
     this.nx = o.nx; this.ny = o.ny;

@@ -25,7 +25,7 @@ const WUXING =
   "子丑寅卯辰巳午未申酉戌亥" +
   "《〔〈（「『。、";
 
-const BLOCKS = [
+export const BLOCKS = [
   {
     id: 'wuxing',
     name: 'Wu Xing (classic)',

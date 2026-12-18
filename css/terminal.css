@@ -61,11 +61,13 @@ a:visited {
 }
 
 
-#cursor1 {
+#cursor1,
+.term-cursor-solid {
   color: #FF9E64;
 }
 
-#cursor {
+#cursor,
+.term-cursor {
   color: #FF9E64;
   animation: blink 0.7s steps(2, start) infinite;
 }

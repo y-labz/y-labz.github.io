@@ -11,7 +11,7 @@
 // U/D sticker in the slot's sticker list, so moves are derived straight
 // from geometry and can't disagree with the drawing.
 //-----------------------------------------------------
-const Cube = (() => {
+export const Cube = (() => {
   const SLOTS = [
     [ 1,  1,  1], // 0 UFR
     [-1,  1,  1], // 1 UFL
@@ -156,5 +156,3 @@ const Cube = (() => {
     N, N_ORI, applyMove, solved, encode, decode, moveTables,
   };
 })();
-
-if (typeof module !== "undefined") module.exports = Cube;

@@ -1,9 +1,75 @@
-body {
-  background-color: #1f2335;
-  margin: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100dvh;
+/* Show Me the Money: scoped styles for SPA mount (.topic-show-me-the-money) */
+.topic-show-me-the-money {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--fg);
 }
 
+.topic-show-me-the-money a { color: var(--cyan); }
+.topic-show-me-the-money .dim { color: var(--dim); }
+
+.topic-show-me-the-money header { text-align: center; margin: 4px 0 10px; }
+.topic-show-me-the-money header h1 {
+  margin: 0;
+  color: var(--green);
+  font-size: 22px;
+  font-weight: normal;
+}
+.topic-show-me-the-money .tagline { color: var(--dim); margin: 4px 0 0; }
+
+.topic-show-me-the-money main {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.topic-show-me-the-money .panel {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.topic-show-me-the-money .panel h2 {
+  font-size: 15px;
+  font-weight: normal;
+  color: var(--cyan);
+  margin: 0 0 8px;
+}
+.topic-show-me-the-money .panel h2 .dim { float: right; }
+
+.topic-show-me-the-money canvas {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.topic-show-me-the-money .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.topic-show-me-the-money button {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.topic-show-me-the-money button:hover { border-color: var(--cyan); color: var(--cyan); }
+.topic-show-me-the-money button.primary {
+  color: var(--bg);
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.topic-show-me-the-money button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-show-me-the-money button.toggle { color: var(--purple); margin-left: auto; }
+
+.topic-show-me-the-money footer { text-align: center; margin: 14px 0 6px; }

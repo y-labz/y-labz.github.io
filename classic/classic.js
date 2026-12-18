@@ -1,66 +1,49 @@
-// Classic homepage: a terminal log that greets the visitor and lists the
-// demo pages. The list itself lives in ../js/pages.js.
+// Classic Terminal Entry: uses shared ES modules without SPA chrome.
 //-----------------------------------------------------
-const banner = `
-░█░░█░░░░█░░█▀▀▄░█▀▀▄░▀▀█
-░█▄▄█░▀▀░█░░█▄▄█░█▀▀▄░▄▀▒
-░▄▄▄▀░░░░▀▀░▀░░▀░▀▀▀▀░▀▀▀
-`;
+import { pages } from "../js/core/pages.js";
+import { getQuote } from "../js/core/quotes.js";
+import { BANNER, KOFI } from "../js/core/retro.js";
+import { TerminalLog, sleep } from "../js/core/terminal.js";
 
-terminal.cursorChar = "█";
+const logEl = document.getElementById("log");
+const term = new TerminalLog(logEl, { typeDelay: 25, cursorChar: "█" });
 
-//-----------------------------------------------------
-let spinInterval;
+const bannerEl = document.createElement("div");
+bannerEl.id = "banner";
+bannerEl.style.whiteSpace = "pre";
+bannerEl.textContent = BANNER.join("\n");
+logEl.appendChild(bannerEl);
 
-function spin(bar) {
-  const spinner = ['|', '/', '-', '\\'];
-  let index = 0;
-  bar.style.color = '#FF9E64';
-  bar.style.backgroundColor = '#373640';
-  spinInterval = setInterval(() => {
-    bar.textContent = `[ listing contents ${spinner[index % spinner.length]} ]`;
-    index++;
-  }, 150);
-}
+term.refreshCursor();
+term.simlog("\n[ " + new Date().toLocaleString() + " ]");
+
+const bar = document.createElement("span");
+bar.id = "statusbar";
+const barWrap = document.createElement("div");
+barWrap.appendChild(bar);
+const cursor = logEl.querySelector(":scope > .term-cursor");
+if (cursor) logEl.insertBefore(barWrap, cursor);
+else logEl.appendChild(barWrap);
+
+const spinner = ["|", "/", "-", "\\"];
+let spinIdx = 0;
+const renderSpin = () => {
+  bar.textContent = `[ 2visitor@y-labz:~ hi ... ${spinner[spinIdx++ % spinner.length]} ]`;
+};
+renderSpin();
+setInterval(renderSpin, 150);
 
 async function main() {
-  const logWindow = document.getElementById("log");
-
-  const ban = document.createElement('div');
-  ban.id = "banner";
-  ban.textContent = banner;
-  logWindow.appendChild(ban);
-  refreshCursor();
-
-  simlog("\n[ " + new Date().toLocaleString() + " ]");
-
-  await sleep(1000);
-  await queueLog(getQuote());
-  simlog("\n");
-
-  // status bar with a short spinner before the list appears
-  const bar = document.createElement('span');
-  bar.id = "statusbar";
-  const barWrap = document.createElement('div');
-  barWrap.appendChild(bar);
-  logWindow.insertBefore(barWrap, document.getElementById("cursor"));
-  spin(bar);
-  await sleep(1200);
-
-  clearInterval(spinInterval);
-  bar.textContent = `[ listing contents done: ${pages.length} pages listed. ]`;
-  bar.style.color = '#0DB9D7';
-  bar.style.backgroundColor = '#22374B';
-
-  for (const page of pages) {
-    simlog("\n");
-    simloga("🚀 " + page.title, "../" + page.path + "/");
-    simlog("💭 " + page.desc);
-    await sleep(200);
+  term.refreshCursor();
+  await term.queueLog(getQuote());
+  await sleep(250);
+  term.simlog("\nTopics:\n");
+  for (const p of pages) {
+    term.simloga(`  ${p.title.padEnd(28, " ")} ${p.desc}`, `../${p.path}/`, { newTab: false });
   }
-
-  simlog("\n");
-  simloga("☕ Enjoying the lab? Buy me a coffee: ko-fi.com/ylabz", "https://ko-fi.com/ylabz");
+  term.simlog("");
+  term.simloga("← open full SPA shell", "../", { newTab: false });
+  term.simloga("☕ enjoying the lab? buy me a coffee: ko-fi.com/ylabz", KOFI);
 }
 
 main();

@@ -2,7 +2,7 @@
 // Starts at the solved cube and labels each state with its distance.
 // Posts one message per finished layer, then the distance table itself.
 //-----------------------------------------------------
-importScripts("cube.js");
+import { Cube } from "./cube.js";
 
 onmessage = e => {
   const metric = e.data.metric;           // "htm" or "qtm"

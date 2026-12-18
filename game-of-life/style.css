@@ -1,43 +1,108 @@
-body {
-  margin: 8px;
-  background: #111;
-  display: flex; /* here parent, sothat child can use flex: */
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+/* Game of Life: scoped styles for SPA mount (.topic-game-of-life) */
+.topic-game-of-life {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--fg);
 }
 
-#game-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #222;
-  border: 2px solid #0f0;
-  margin: 8px;
-  box-sizing: border-box; /* w and h include border */
+.topic-game-of-life a { color: var(--cyan); }
+.topic-game-of-life .dim { color: var(--dim); }
+
+.topic-game-of-life header { text-align: center; margin: 4px 0 10px; }
+.topic-game-of-life header h1 {
+  margin: 0;
+  color: var(--green);
+  font-size: 22px;
+  font-weight: normal;
+}
+.topic-game-of-life .tagline { color: var(--dim); margin: 4px 0 0; }
+
+.topic-game-of-life main {
+  display: grid;
+  grid-template-columns: minmax(0, 500px) minmax(260px, 1fr);
+  gap: 12px;
+  max-width: 940px;
+  margin: 0 auto;
+  align-items: start;
 }
 
-#game {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  image-rendering: pixelated;
-  background: #111;
+.topic-game-of-life .panel {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.topic-game-of-life .panel h2 {
+  font-size: 15px;
+  font-weight: normal;
+  color: var(--cyan);
+  margin: 0 0 8px;
+}
+.topic-game-of-life .panel h2 .dim { float: right; }
+
+.topic-game-of-life canvas {
   display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: crosshair;
 }
 
-#log {
-  color: #0f0;
-  padding: 1rem;
+.topic-game-of-life .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.topic-game-of-life button {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.topic-game-of-life button:hover { border-color: var(--cyan); color: var(--cyan); }
+.topic-game-of-life button.primary {
+  color: var(--bg);
+  background: var(--green);
+  border-color: var(--green);
+}
+.topic-game-of-life button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-game-of-life button.toggle { color: var(--purple); margin-left: auto; }
+
+.topic-game-of-life #census-bar {
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--green);
+  font-size: 13px;
+  white-space: pre;
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+
+.topic-game-of-life #log {
+  height: 392px;
   overflow-y: auto;
-  font-size: 16px;
-  font-family: "Courier New", Courier, monospace; /* "Consolas", */
-  line-height: 1.2;
-  border: 2px solid #0f0;
-  margin: 8px;
-  box-sizing: border-box;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.4;
+  scrollbar-width: thin;
 }
 
-#log, #game-container {
-  box-shadow: 0 0 8px #0f0;
+.topic-game-of-life footer { text-align: center; margin: 14px 0 6px; }
+
+@media (max-width: 760px) {
+  .topic-game-of-life main { grid-template-columns: minmax(0, 1fr); }
+  .topic-game-of-life #log { height: 180px; }
 }

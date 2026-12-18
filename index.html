@@ -8,8 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Y-Labz.</title>
     <meta name="description" content="Math, Coding & Magic | Warm-up sessions | Playground" />
-    <meta name="theme-color" content="#9ECE6A" />
-    <link rel="icon" href="icon/rocket.svg" type="image/svg" />
+    <meta name="theme-color" content="#1a1b26" />
+    <link rel="icon" href="icon/rocket.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/TerminusTTF-4.49.3.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 
     <!-- Open Graph for social media preview -->
@@ -20,54 +20,43 @@
     <meta property="og:image" content="https://y-labz.github.io/icon/preview.jpg" />
 
     <link rel="stylesheet" href="css/terminus.css" />
-    <link rel="stylesheet" href="css/retro-transition.css" />
-    <script src="js/retro.js" data-reload="reroll"></script>
+    <link rel="stylesheet" href="css/shell.css" />
     <script>
-      // A wide screen gets the terminal window. A phone gets the scroll
-      // terminal (mobile/scroll.*), sharing the same palette. Adding #scroll
-      // to the address previews the mobile layout on a wide screen.
-      if (location.hash === "#scroll" && !retro.look) retro.setLook("scroll");
-      var MOBILE = retro.look === "scroll";
-      document.write(MOBILE
-        ? '<link rel="stylesheet" href="mobile/common.css" /><link rel="stylesheet" href="mobile/scroll.css" />'
-        : '<link rel="stylesheet" href="css/home.css" />');
+      (function () {
+        var q = new URLSearchParams(location.search).get("look");
+        var isScroll = q === "scroll" || (q !== "desk" && (location.hash === "#scroll" ||
+          window.matchMedia("(max-width: 760px), (max-height: 440px)").matches));
+        document.documentElement.dataset.look = isScroll ? "scroll" : "desk";
+      })();
     </script>
   </head>
 
   <body>
+    <header id="rs-bar">
+      <span><i>▓▒░</i> Y-LABZ OS 2.6 <i>░▒▓</i></span>
+      <span id="rs-theme"></span>
+    </header>
+    <p id="rs-prompt" hidden>
+      <i>guest</i><span class="at">@</span><span class="host">y-labz</span><span class="at">:</span><span class="dir">~</span>$ <span id="rs-cmd"></span><span class="cursor">█</span>
+    </p>
+
     <main id="win">
       <div id="titlebar">
         <button id="closebox" type="button" title="Power off" aria-label="Power off"></button>
         <span id="wintitle">y-labz</span>
         <button id="zoombox" type="button" title="Full screen" aria-label="Full screen"></button>
+        <button id="themebox" type="button" title="Change colours" aria-label="Change colours" hidden></button>
       </div>
-      <div id="crt">
-        <div id="stage">
-          <!-- the terminal is drawn here as a grid of characters -->
-          <div id="screen" aria-hidden="true"></div>
-          <canvas id="pic" aria-hidden="true"></canvas>
-        </div>
-      </div>
+      <div id="viewport" class="is-home" tabindex="-1"></div>
     </main>
 
-    <!-- the same topics as plain links, for screen readers and keyboard tabbing -->
+    <nav id="retro-keys" aria-label="Actions"></nav>
     <nav id="plain" aria-label="Topics"></nav>
 
     <noscript>
       <p class="nojs">Y-Labz: math, code &amp; magic. This page needs JavaScript to draw its terminal.</p>
     </noscript>
 
-    <script src="js/quotes.js"></script>
-    <script src="js/pages.js"></script>
-    <script>
-      if (MOBILE) {
-        // the mobile homepage brings its own markup
-        document.getElementById("win").remove();
-        document.getElementById("plain").remove();
-        document.write('<script src="mobile/common.js"><\/script><script src="mobile/scroll.js"><\/script>');
-      } else {
-        document.write('<script src="js/home.js"><\/script>');
-      }
-    </script>
+    <script type="module" src="js/core/shell.js"></script>
   </body>
 </html>

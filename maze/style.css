@@ -1,0 +1,98 @@
+/* TRON Maze: scoped styles for SPA mount (.topic-maze) */
+.topic-maze {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--fg);
+}
+
+.topic-maze a { color: var(--cyan); }
+.topic-maze .dim { color: var(--dim); }
+
+.topic-maze header { text-align: center; margin: 4px 0 10px; }
+.topic-maze header h1 {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 22px;
+  font-weight: normal;
+}
+.topic-maze .tagline { color: var(--dim); margin: 4px 0 0; }
+
+.topic-maze main {
+  display: grid;
+  grid-template-columns: minmax(0, 500px) minmax(260px, 1fr);
+  gap: 12px;
+  max-width: 940px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.topic-maze .panel {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.topic-maze .panel h2 {
+  font-size: 15px;
+  font-weight: normal;
+  color: var(--cyan);
+  margin: 0 0 8px;
+}
+.topic-maze .panel h2 .dim { float: right; }
+
+.topic-maze canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.topic-maze .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.topic-maze button {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.topic-maze button.primary {
+  color: var(--bg);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+.topic-maze button.primary:hover { background: var(--green); border-color: var(--green); }
+
+.topic-maze #log {
+  height: 440px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.4;
+  scrollbar-width: thin;
+}
+
+.topic-maze .term-cursor,
+.topic-maze .term-cursor-solid {
+  background: transparent;
+  width: auto;
+  color: var(--orange);
+}
+
+.topic-maze footer { text-align: center; margin: 14px 0 6px; }
+
+@media (max-width: 760px) {
+  .topic-maze main { grid-template-columns: minmax(0, 1fr); }
+  .topic-maze #log { height: 210px; }
+}

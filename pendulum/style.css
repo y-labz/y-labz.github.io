@@ -1,0 +1,75 @@
+/* Double Pendulum: scoped styles for SPA mount (.topic-pendulum) */
+.topic-pendulum {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--fg);
+}
+
+.topic-pendulum a { color: var(--cyan); }
+.topic-pendulum .dim { color: var(--dim); }
+
+.topic-pendulum header { text-align: center; margin: 4px 0 10px; }
+.topic-pendulum header h1 {
+  margin: 0;
+  color: var(--orange);
+  font-size: 22px;
+  font-weight: normal;
+}
+.topic-pendulum .tagline { color: var(--dim); margin: 4px 0 0; }
+
+.topic-pendulum main {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.topic-pendulum .panel {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.topic-pendulum .panel h2 {
+  font-size: 15px;
+  font-weight: normal;
+  color: var(--cyan);
+  margin: 0 0 8px;
+}
+.topic-pendulum .panel h2 .dim { float: right; }
+
+.topic-pendulum canvas {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.topic-pendulum .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.topic-pendulum button {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.topic-pendulum button:hover { border-color: var(--cyan); color: var(--cyan); }
+.topic-pendulum button.primary {
+  color: var(--bg);
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.topic-pendulum button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-pendulum button.toggle { color: var(--purple); margin-left: auto; }
+
+.topic-pendulum footer { text-align: center; margin: 14px 0 6px; }

@@ -1,93 +1,117 @@
-// Homepage: a vintage terminal, drawn as a fixed grid of characters.
-//
-// Everything on the screen is a cell in a COLS x ROWS buffer: a character,
-// a foreground colour, a background colour, and sometimes a link. draw()
-// rebuilds the buffer from `state`, render() turns it into DOM rows and
-// only touches the rows that changed. The one exception is the preview
-// picture, a small canvas laid over the grid and dithered down to the
-// colours of the current theme.
-//
-// The topics come from js/pages.js, the quotes from js/quotes.js, the
-// palettes and the picture code from js/retro.js (shared with the mobile
-// homepages in mobile/).
+// Desktop homepage view: a 110x34 character-grid CRT terminal mounted
+// inside the persistent shell window (#viewport).
 //-----------------------------------------------------
-(() => {
-  "use strict";
+import { pages } from "../core/pages.js";
+import { getQuote } from "../core/quotes.js";
+import { KOFI, TAG_COLORS, BANNER, BANNER_COLORS, THEME_NAMES, THEMES } from "../core/retro.js";
 
-  const COLS = 110;
-  const ROWS = 34;
+const COLS = 110;
+const ROWS = 34;
+const LIST = { x: 1, y: 7, w: 68, h: 19 };
+const VIEW = { x: 70, y: 7, w: 39, h: 19 };
+const IMG = { x: 72, y: 8, cols: 35, rows: 9 };
+const MSG_Y = 27;
+const INPUT_Y = 31;
+const LIST_ROWS = LIST.h - 3;
 
-  // where things sit on the grid
-  const LIST = { x: 1, y: 7, w: 68, h: 19 };      // topics panel
-  const VIEW = { x: 70, y: 7, w: 39, h: 19 };     // preview panel
-  const IMG = { x: 72, y: 8, cols: 35, rows: 9 }; // picture inside the preview panel
-  const MSG_Y = 27;                               // three rows of command output
-  const INPUT_Y = 31;
-  const LIST_ROWS = LIST.h - 3;
+const USER = "guest";
+const HOST = "y-labz";
+const LS_COMMAND = "ls -l /topics";
 
-  const USER = "guest";
-  const HOST = "y-labz";
-  const LS_COMMAND = "ls -l /topics";
+const FKEYS = [
+  ["F1", "Help", "help"], ["F2", "Theme", "theme"], ["F3", "Lucky", "lucky"], ["F4", "CRT", "crt"],
+  ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F9", "Classic", "classic"], ["F10", "Reboot", "reboot"],
+];
 
-  // function keys: also clickable in the bottom bar. F5 is left to the browser.
-  const FKEYS = [
-    ["F1", "Help", "help"], ["F2", "Theme", "theme"], ["F3", "Lucky", "lucky"], ["F4", "CRT", "crt"],
-    ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F9", "Classic", "classic"], ["F10", "Reboot", "reboot"],
-  ];
+const HELP = [
+  [["KEYS", "green"]],
+  [["  ↑ ↓  PgUp PgDn  ", "yellow"], ["move through the topics", "fg"]],
+  [["  ENTER           ", "yellow"], ["open the selected topic", "fg"]],
+  [["  TAB             ", "yellow"], ["complete what you are typing", "fg"]],
+  [["  ESC             ", "yellow"], ["clear the line", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  open <name|nr>  ", "cyan"], ["open a topic (cd works too)", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+  [["  crt             ", "cyan"], ["scanlines and glow on / off", "fg"]],
+  [["  lucky           ", "cyan"], ["open a random topic", "fg"]],
+  [["  quote           ", "cyan"], ["another fortune", "fg"]],
+  [["  about  classic  ", "cyan"], ["about this lab / the old homepage", "fg"]],
+  [["  coffee          ", "cyan"], ["buy me a coffee at ko-fi.com/ylabz", "fg"]],
+  [["  reboot  off     ", "cyan"], ["restart / power off", "fg"]],
+  [],
+  [["  ...and a terminal always has a few secrets.", "dim"]],
+];
 
+function wrap(text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= width) line += " " + word;
+    else { lines.push(line); line = word; }
+    while (line.length > width) { lines.push(line.slice(0, width)); line = line.slice(width); }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function mount(ctx) {
+  const { el: viewport, retro, navigate, signal, onCleanup, onTheme, shellState } = ctx;
   const root = document.documentElement;
-  const screenEl = document.getElementById("screen");
-  const crtEl = document.getElementById("crt");
-  const pic = document.getElementById("pic");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  viewport.innerHTML = `
+    <div id="stage" class="home-desk">
+      <div id="screen" aria-hidden="true"></div>
+      <canvas id="pic" aria-hidden="true"></canvas>
+    </div>
+  `;
+
+  const screenEl = viewport.querySelector("#screen");
+  const pic = viewport.querySelector("#pic");
 
   const state = {
     mode: "boot",      // boot | main | off
-    sel: 0,            // selected topic
-    top: 0,            // first topic shown in the list
-    revealed: 0,       // how many topics the listing has printed so far
-    typed: 0,          // how much of LS_COMMAND has been typed so far
+    sel: Math.max(0, Math.min(pages.length - 1, shellState.homeSel || 0)),
+    top: Math.max(0, shellState.homeTop || 0),
+    revealed: 0,
+    typed: 0,
     input: "",
-    msg: [],           // [{ text, fg }], at most three rows
-    dialog: false,     // help box open
-    crt: true,
+    msg: [],
+    dialog: false,
     bootLines: [],
   };
 
-  let fs = 20;         // font size = cell height, in px
-  let cw = 10;         // cell width, in px
-
-  // ---------- small helpers ----------
-  function store(key, value) {
-    try { localStorage.setItem("ylabz." + key, value); } catch (e) { /* private mode */ }
-  }
-
-  function recall(key) {
-    try { return localStorage.getItem("ylabz." + key); } catch (e) { return null; }
-  }
-
-  function wrap(text, width) {
-    const lines = [];
-    let line = "";
-    for (const word of text.split(/\s+/)) {
-      if (!line) line = word;
-      else if (line.length + 1 + word.length <= width) line += " " + word;
-      else { lines.push(line); line = word; }
-      while (line.length > width) { lines.push(line.slice(0, width)); line = line.slice(width); }
-    }
-    if (line) lines.push(line);
-    return lines;
-  }
-
-  function escapeHtml(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  // ---------- the character buffer ----------
+  let fs = 20;
+  let cw = 10;
   let buf = [];
   const rowEls = [];
   const rowCache = [];
+  const images = {};
+  const activeTimers = new Set();
 
+  onCleanup(() => {
+    for (const id of activeTimers) clearTimeout(id);
+    activeTimers.clear();
+    if (shellState.powerOff === powerOff) shellState.powerOff = null;
+    if (shellState.reboot === rebootFromOff) shellState.reboot = null;
+  });
+
+  function setSel(i) {
+    const n = pages.length;
+    state.sel = Math.max(0, Math.min(n - 1, i));
+    if (state.sel < state.top) state.top = state.sel;
+    if (state.sel >= state.top + LIST_ROWS) state.top = state.sel - LIST_ROWS + 1;
+    shellState.homeSel = state.sel;
+    shellState.homeTop = state.top;
+  }
+
+  // ---------- character buffer ----------
   function cls() {
     buf = [];
     for (let y = 0; y < ROWS; y++) {
@@ -97,7 +121,6 @@
     }
   }
 
-  // write text at (x, y); `link` may carry { href, idx } or { act }
   function put(x, y, text, fg = "fg", bg = "", link = null) {
     if (y < 0 || y >= ROWS) return x;
     for (const ch of text) {
@@ -113,7 +136,6 @@
     return x;
   }
 
-  // write a run of [text, fg, bg] pieces, return the column after the last one
   function putSegs(x, y, segs, link = null) {
     for (const [text, fg, bg] of segs) x = put(x, y, text, fg, bg, link);
     return x;
@@ -145,16 +167,15 @@
           text += row[j].ch;
           j++;
         }
-        const cls = "f-" + c.fg + (c.bg ? " b-" + c.bg : "");
+        const clsName = "f-" + c.fg + (c.bg ? " b-" + c.bg : "");
         if (c.href) {
-          // links that leave the site open in a new tab; topic rows carry their index
           const ext = /^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : "";
           const idx = c.idx >= 0 ? ` data-i="${c.idx}"` : "";
-          html += `<a class="${cls}" href="${c.href}"${ext}${idx} tabindex="-1">${escapeHtml(text)}</a>`;
+          html += `<a class="${clsName}" href="${c.href}"${ext}${idx} tabindex="-1">${escapeHtml(text)}</a>`;
         } else if (c.act) {
-          html += `<span class="${cls} clk" data-act="${c.act}">${escapeHtml(text)}</span>`;
+          html += `<span class="${clsName} clk" data-act="${c.act}">${escapeHtml(text)}</span>`;
         } else {
-          html += `<span class="${cls}">${escapeHtml(text)}</span>`;
+          html += `<span class="${clsName}">${escapeHtml(text)}</span>`;
         }
         i = j;
       }
@@ -165,7 +186,7 @@
     }
   }
 
-  // ---------- drawing the screen ----------
+  // ---------- drawing ----------
   function drawTopBar() {
     put(0, 0, " ".repeat(COLS), "barfg", "bar");
     putSegs(1, 0, [
@@ -193,11 +214,11 @@
     });
     putSegs(31, 2, [["Y-LABZ", "orange"], ["  math, code & magic", "fg"]]);
     put(31, 3, "warm-up sessions | playground", "dim");
-    // the palette, the way neofetch shows it
     let x = 31;
-    for (const color of ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "fg"]) x = put(x, 4, "███", color);
+    for (const color of ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "fg"]) {
+      x = put(x, 4, "███", color);
+    }
 
-    // a tip jar, top right
     const kofi = { href: KOFI };
     const line1 = "enjoying the lab?";
     const line2 = "buy me a coffee:";
@@ -228,7 +249,7 @@
       if (i >= shown) break;
       const p = pages[i];
       const y = LIST.y + 2 + r;
-      const link = { href: p.path + "/", idx: i };
+      const link = { href: "#/" + p.path, idx: i };
       const num = String(i + 1).padStart(2, "0");
       const tag = (p.tag || "").padEnd(4);
       const path = (p.path + "/").padEnd(18);
@@ -289,34 +310,16 @@
     });
   }
 
-  const HELP = [
-    [["KEYS", "green"]],
-    [["  ↑ ↓  PgUp PgDn  ", "yellow"], ["move through the topics", "fg"]],
-    [["  ENTER           ", "yellow"], ["open the selected topic", "fg"]],
-    [["  TAB             ", "yellow"], ["complete what you are typing", "fg"]],
-    [["  ESC             ", "yellow"], ["clear the line", "fg"]],
-    [],
-    [["COMMANDS", "green"]],
-    [["  open <name|nr>  ", "cyan"], ["open a topic (cd works too)", "fg"]],
-    [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
-    [["  crt             ", "cyan"], ["scanlines and glow on / off", "fg"]],
-    [["  lucky           ", "cyan"], ["open a random topic", "fg"]],
-    [["  quote           ", "cyan"], ["another fortune", "fg"]],
-    [["  about  classic  ", "cyan"], ["about this lab / the old homepage", "fg"]],
-    [["  coffee          ", "cyan"], ["buy me a coffee at ko-fi.com/ylabz", "fg"]],
-    [["  reboot  off     ", "cyan"], ["restart / power off", "fg"]],
-    [],
-    [["  ...and a terminal always has a few secrets.", "dim"]],
-  ];
-
   function drawDialog() {
     const w = 62;
     const h = HELP.length + 4;
     const b = { x: Math.floor((COLS - w) / 2), y: Math.floor((ROWS - h) / 2), w, h };
-    // hard shadow, one row down and two columns right
     for (let y = b.y + 1; y <= b.y + b.h; y++) {
       for (let x = b.x + 2; x < b.x + b.w + 2; x++) {
-        if (y < ROWS && x < COLS) { const c = buf[y][x]; c.fg = "dim"; c.bg = "shadow"; c.href = ""; c.act = ""; c.idx = -1; }
+        if (y < ROWS && x < COLS) {
+          const c = buf[y][x];
+          c.fg = "dim"; c.bg = "shadow"; c.href = ""; c.act = ""; c.idx = -1;
+        }
       }
     }
     box(b, "orange", "HELP", "orange", true);
@@ -342,9 +345,6 @@
     render();
   }
 
-  // ---------- the preview picture ----------
-  const images = {};
-
   function paintPreview() {
     if (state.mode !== "main" || state.dialog) { pic.style.display = "none"; return; }
     const p = pages[state.sel];
@@ -352,11 +352,10 @@
     let im = images[src];
     if (!im) {
       im = images[src] = new Image();
-      im.onload = im.onerror = () => { if (pages[state.sel] === p) paintPreview(); };
+      im.onload = im.onerror = () => { if (!signal.aborted && pages[state.sel] === p) paintPreview(); };
       im.src = src;
     }
 
-    // whole screen pixels per picture pixel, so the picture stays crisp
     const px = Math.max(2, Math.round(fs / 8));
     const w = Math.floor(IMG.cols * cw / px);
     const h = Math.floor(IMG.rows * fs / px);
@@ -377,7 +376,6 @@
         retro.dither(g, w, h);
       } catch (e) { /* file:// pages cannot read pixels back */ }
     } else {
-      // no signal yet: static
       const shades = [retro.color("bg"), retro.color("hi"), retro.color("dim")];
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -388,26 +386,9 @@
     }
   }
 
-  // ---------- effects and size ----------
-  function applyCrt(on) {
-    state.crt = on;
-    root.classList.toggle("crt-on", on);
-    store("crt", on ? "1" : "0");
-  }
-
-  // the largest even font size at which the whole grid fits in the window
   function fit() {
     const desk = retro.fitDesk();
-    let size;
-    if (desk) {
-      size = desk.fs;
-    } else {
-      const chromeW = 2 * 2 + 2 * 14 + 16 + 24 + 8;
-      const chromeH = 2 * 2 + 26 + 2 * 14 + 16 + 24 + 8;
-      size = Math.floor(Math.min((window.innerWidth - chromeW) / (COLS / 2), (window.innerHeight - chromeH) / ROWS));
-      size -= size % 2;
-      size = Math.max(10, Math.min(40, size));
-    }
+    const size = desk ? desk.fs : 20;
     const maxScreenW = (desk ? desk.winW : window.innerWidth - 48) - 32;
     const measure = s => {
       root.style.setProperty("--fs", s + "px");
@@ -427,31 +408,16 @@
     }
     screenEl.style.width = COLS * cw + "px";
     screenEl.style.height = ROWS * fs + "px";
-    document.getElementById("wintitle").textContent = `y-labz — ${USER}@tty1 — ${COLS}×${ROWS}`;
   }
 
-  // ---------- moving around ----------
   function select(i) {
-    const n = pages.length;
-    state.sel = Math.max(0, Math.min(n - 1, i));
-    if (state.sel < state.top) state.top = state.sel;
-    if (state.sel >= state.top + LIST_ROWS) state.top = state.sel - LIST_ROWS + 1;
+    setSel(i);
     draw();
     paintPreview();
   }
 
-  function go(url) {
-    window.location.href = url;
-  }
-
   function openTab(url) {
-    const a = document.createElement("a");
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    window.open(url, "_blank", "noopener");
   }
 
   function say(text, fg = "fg") {
@@ -463,7 +429,6 @@
     state.msg = lines.map(line => ({ text: line, fg: "yellow" }));
   }
 
-  // a topic by number, exact path, or unique beginning of its path
   function findTopic(word) {
     const name = word.toLowerCase().replace(/^\.?\/+/, "").replace(/^topics\//, "").replace(/\/+$/, "");
     if (!name) return -1;
@@ -477,7 +442,6 @@
     return starts.length === 1 ? starts[0] : -1;
   }
 
-  // ---------- commands ----------
   const COMMANDS = {
     help() { state.dialog = true; },
     ls() { say(pages.map(p => p.path + "/").join("  "), "cyan"); },
@@ -485,9 +449,9 @@
       if (!args.length) return say("open what? try 'open " + pages[state.sel].path + "' or a number", "red");
       const i = findTopic(args[0]);
       if (i < 0) return say("open: " + args[0] + ": no such topic", "red");
-      state.sel = i;
+      setSel(i);
       say("launching /" + pages[i].path + "/ ...", "green");
-      go(pages[i].path + "/");
+      navigate(pages[i].path);
     },
     theme(args) {
       let name = args[0];
@@ -497,8 +461,8 @@
       say("theme: " + retro.label(), "green");
     },
     crt() {
-      applyCrt(!state.crt);
-      say("crt effects " + (state.crt ? "on" : "off"), "green");
+      retro.applyCrt(!retro.crt);
+      say("crt effects " + (retro.crt ? "on" : "off"), "green");
     },
     lucky() {
       const demos = pages.filter(p => p.path !== "about");
@@ -509,8 +473,8 @@
       say("opening ko-fi.com/ylabz in a new tab ... thank you ♥", "magenta");
       openTab(KOFI);
     },
-    about() { go("about/"); },
-    classic() { go("classic/"); },
+    about() { navigate("about"); },
+    classic() { window.location.href = "classic/"; },
     reboot() { boot(true); },
     off() { powerOff(); },
     clear() { state.msg = []; },
@@ -527,23 +491,26 @@
     hello() { say("hello, world.", "green"); },
     42() { say("the answer. but what was the question?", "magenta"); },
   };
+
   const ALIASES = {
     "?": "help", man: "help", dir: "ls", ll: "ls", cd: "open", cat: "open", run: "open",
     random: "lucky", fortune: "quote", cls: "clear", poweroff: "off", shutdown: "off", halt: "off",
     restart: "reboot", themes: "theme", hi: "hello", vi: "vim",
     kofi: "coffee", "ko-fi": "coffee", donate: "coffee", tip: "coffee", tea: "coffee", beer: "coffee",
   };
-  const VISIBLE_COMMANDS = ["help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "classic", "reboot", "off", "clear"];
+  const VISIBLE_COMMANDS = [
+    "help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "classic", "reboot", "off", "clear",
+  ];
 
   function exec(line) {
     const words = line.trim().split(/\s+/);
     const name = words[0].toLowerCase();
-    const cmd = COMMANDS[ALIASES[name] || name];
-    if (cmd && Object.prototype.hasOwnProperty.call(COMMANDS, ALIASES[name] || name)) {
+    const mapped = ALIASES[name] || name;
+    const cmd = Object.prototype.hasOwnProperty.call(COMMANDS, mapped) ? COMMANDS[mapped] : null;
+    if (cmd) {
       cmd(words.slice(1));
       return;
     }
-    // a bare topic name or number opens it
     const i = words.length === 1 ? findTopic(name) : -1;
     if (i >= 0) return COMMANDS.open([name]);
     say("sh: " + words[0] + ": command not found. type 'help'", "red");
@@ -551,9 +518,17 @@
 
   function complete() {
     const words = state.input.split(" ");
+    const first = words[0].toLowerCase();
     const last = words[words.length - 1].toLowerCase();
     const topics = pages.map(p => p.path);
-    const pool = words.length === 1 ? VISIBLE_COMMANDS.concat(topics) : topics;
+    let pool;
+    if (words.length === 1) {
+      pool = VISIBLE_COMMANDS.concat(topics);
+    } else if (first === "theme" || first === "themes") {
+      pool = THEME_NAMES;
+    } else {
+      pool = topics;
+    }
     const hits = pool.filter(w => w.startsWith(last));
     if (!hits.length) return;
     if (hits.length === 1) {
@@ -561,7 +536,6 @@
       state.input = words.join(" ") + (words.length === 1 && (hits[0] === "open" || hits[0] === "theme") ? " " : "");
       return;
     }
-    // several: fill in what they share and list them
     let common = hits[0];
     for (const h of hits) while (!h.startsWith(common)) common = common.slice(0, -1);
     words[words.length - 1] = common;
@@ -569,31 +543,36 @@
     say(hits.join("  "), "dim");
   }
 
-  // while a topic name is being typed, the list follows it
   function followInput() {
     const words = state.input.trim().split(/\s+/);
     const word = words[words.length - 1];
     if (!word || /^\d+$/.test(word)) return;
+    const first = words[0].toLowerCase();
+    if (words.length > 1 && (first === "theme" || first === "themes")) return;
     const i = pages.findIndex(p => p.path.startsWith(word.toLowerCase()));
-    // not while the word could still become a command, such as the c of clear
     if (i >= 0 && (words.length > 1 || !VISIBLE_COMMANDS.some(c => c.startsWith(word.toLowerCase())))) {
-      state.sel = i;
-      if (state.sel < state.top) state.top = state.sel;
-      if (state.sel >= state.top + LIST_ROWS) state.top = state.sel - LIST_ROWS + 1;
+      setSel(i);
     }
   }
 
-  // ---------- boot and power ----------
+  // ---------- boot & power ----------
   let bootId = 0;
   let skip = false;
 
   function nap(ms) {
-    return skip ? Promise.resolve() : new Promise(resolve => setTimeout(resolve, ms));
+    if (skip || signal.aborted) return Promise.resolve();
+    return new Promise(resolve => {
+      const id = setTimeout(() => {
+        activeTimers.delete(id);
+        resolve();
+      }, ms);
+      activeTimers.add(id);
+    });
   }
 
   async function boot(full) {
     const id = ++bootId;
-    crtEl.classList.remove("off");
+    viewport.classList.remove("off");
     skip = !full || reducedMotion;
     state.mode = "boot";
     state.dialog = false;
@@ -601,6 +580,7 @@
     state.bootLines = [];
     state.revealed = 0;
     state.typed = 0;
+
     if (skip) {
       state.mode = "main";
       state.typed = LS_COMMAND.length;
@@ -608,36 +588,37 @@
       if (!state.msg.length) sayQuote();
       draw();
       paintPreview();
+      shellState.booted = true;
       try { sessionStorage.setItem("ylabz.booted", "1"); } catch (e) { /* private mode */ }
       return;
     }
-    paintPreview();
 
+    paintPreview();
     const say1 = async (segs, ms) => {
+      if (signal.aborted || id !== bootId) return false;
       state.bootLines.push(segs);
       draw();
       await nap(ms);
-      return id === bootId;
+      return !signal.aborted && id === bootId;
     };
-    if (!skip) {
-      if (!await say1([["Y-LABZ BIOS v2.6", "fg"]], 120)) return;
-      if (!await say1([["(c) 2025-" + new Date().getFullYear() + " y-labz. math, code & magic", "dim"]], 160)) return;
-      if (!await say1([], 60)) return;
-      if (!await say1([["CPU   ", "cyan"], ["curiosity, 1 core @ 4.77 MHz", "fg"]], 160)) return;
-      const mem = [["MEM   ", "cyan"], ["0K", "fg"]];
-      state.bootLines.push(mem);
-      for (let k = 0; k <= 640; k += 64) {
-        mem[1] = [k + "K", "fg"];
-        draw();
-        await nap(28);
-        if (id !== bootId) return;
-      }
-      mem.push([" OK", "green"]);
-      if (!await say1([["DISK  ", "cyan"], ["/topics, " + pages.length + " entries", "fg"], [" OK", "green"]], 160)) return;
-      if (!await say1([["TTY   ", "cyan"], [COLS + "x" + ROWS + ", 8 colours", "fg"], [" OK", "green"]], 160)) return;
-      if (!await say1([], 60)) return;
-      if (!await say1([["starting shell ...", "yellow"]], 320)) return;
+
+    if (!await say1([["Y-LABZ BIOS v2.6", "fg"]], 120)) return;
+    if (!await say1([["(c) 2025-" + new Date().getFullYear() + " y-labz. math, code & magic", "dim"]], 160)) return;
+    if (!await say1([], 60)) return;
+    if (!await say1([["CPU   ", "cyan"], ["curiosity, 1 core @ 4.77 MHz", "fg"]], 160)) return;
+    const mem = [["MEM   ", "cyan"], ["0K", "fg"]];
+    state.bootLines.push(mem);
+    for (let k = 0; k <= 640; k += 64) {
+      mem[1] = [k + "K", "fg"];
+      draw();
+      await nap(28);
+      if (signal.aborted || id !== bootId) return;
     }
+    mem.push([" OK", "green"]);
+    if (!await say1([["DISK  ", "cyan"], ["/topics, " + pages.length + " entries", "fg"], [" OK", "green"]], 160)) return;
+    if (!await say1([["TTY   ", "cyan"], [COLS + "x" + ROWS + ", 8 colours", "fg"], [" OK", "green"]], 160)) return;
+    if (!await say1([], 60)) return;
+    if (!await say1([["starting shell ...", "yellow"]], 320)) return;
 
     state.mode = "main";
     if (!state.msg.length) sayQuote();
@@ -645,18 +626,19 @@
     paintPreview();
     await nap(250);
     for (let k = 1; k <= LS_COMMAND.length; k++) {
-      if (id !== bootId) return;
+      if (signal.aborted || id !== bootId) return;
       state.typed = k;
       draw();
       await nap(32);
     }
     await nap(180);
     for (let k = 1; k <= pages.length; k++) {
-      if (id !== bootId) return;
+      if (signal.aborted || id !== bootId) return;
       state.revealed = k;
       draw();
       await nap(45);
     }
+    shellState.booted = true;
     try { sessionStorage.setItem("ylabz.booted", "1"); } catch (e) { /* private mode */ }
   }
 
@@ -665,15 +647,22 @@
     state.mode = "off";
     state.dialog = false;
     pic.style.display = "none";
-    crtEl.classList.add("off");
+    viewport.classList.add("off");
   }
+
+  function rebootFromOff() {
+    boot(true);
+  }
+
+  shellState.powerOff = powerOff;
+  shellState.reboot = rebootFromOff;
 
   // ---------- input ----------
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.mode === "off") { e.preventDefault(); boot(true); return; }
     if (state.mode === "boot") { skip = true; return; }
-    skip = true;   // any key finishes the listing animation
+    skip = true;
     if (state.dialog) {
       e.preventDefault();
       state.dialog = false;
@@ -700,7 +689,7 @@
     else if (k === "Backspace") state.input = state.input.slice(0, -1);
     else if (k === "Escape") state.input = "";
     else if (k === "Tab") {
-      if (!state.input) return;   // an empty line leaves Tab to the browser
+      if (!state.input) return;
       complete();
       followInput();
     }
@@ -740,59 +729,46 @@
     if (i !== state.sel) select(i);
   }
 
-  // ---------- start ----------
-  function start() {
-    for (let y = 0; y < ROWS; y++) {
-      const row = document.createElement("div");
-      row.className = "row";
-      screenEl.appendChild(row);
-      rowEls.push(row);
-    }
-    const plain = document.getElementById("plain");
-    for (const p of pages) {
-      const a = document.createElement("a");
-      a.href = p.path + "/";
-      a.textContent = p.title;
-      plain.appendChild(a);
-    }
-    const tip = document.createElement("a");
-    tip.href = KOFI;
-    tip.textContent = "Buy me a coffee on Ko-fi";
-    plain.appendChild(tip);
-
-    fit();
-
-    document.addEventListener("keydown", onKey);
-    crtEl.addEventListener("click", onClick);
-    screenEl.addEventListener("mousemove", onMove);
-    document.getElementById("closebox").addEventListener("click", e => { e.currentTarget.blur(); powerOff(); });
-    document.getElementById("zoombox").addEventListener("click", e => {
-      e.currentTarget.blur();
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
-    });
-    let resizeTimer = 0;
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { fit(); draw(); paintPreview(); }, 80);
-    });
-    // coming back from a topic with the back button
-    window.addEventListener("pageshow", e => { if (e.persisted && state.mode === "main") { draw(); paintPreview(); } });
-    setInterval(() => { if (state.mode === "main") draw(); }, 1000);
-
-    let booted = false;
-    try { booted = sessionStorage.getItem("ylabz.booted") === "1"; } catch (e) { /* private mode */ }
-    boot(!booted);
+  // ---------- initialize grid & listeners ----------
+  for (let y = 0; y < ROWS; y++) {
+    const row = document.createElement("div");
+    row.className = "row";
+    screenEl.appendChild(row);
+    rowEls.push(row);
   }
 
-  // The palette is already set: js/retro.js picks one for the visit. It can
-  // change while this page is away (see pageshow there), so repaint with it.
-  retro.onTheme(() => { if (state.mode === "main") { draw(); paintPreview(); } });
-  applyCrt(recall("crt") !== "0");
+  fit();
 
-  start();
-  // re-measure once the pixel font finishes loading, if it wasn't cached yet
+  document.addEventListener("keydown", onKey, { signal });
+  viewport.addEventListener("click", onClick, { signal });
+  screenEl.addEventListener("mousemove", onMove, { signal });
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (signal.aborted) return;
+      fit();
+      draw();
+      paintPreview();
+    }, 80);
+    activeTimers.add(resizeTimer);
+  }, { signal });
+
+  const clockInterval = setInterval(() => {
+    if (!signal.aborted && state.mode === "main") draw();
+  }, 1000);
+  onCleanup(() => clearInterval(clockInterval));
+
+  onTheme(() => {
+    if (!signal.aborted && state.mode === "main") { draw(); paintPreview(); }
+  });
+
+  boot(!shellState.booted);
+
   if (document.fonts && document.fonts.load && !document.fonts.check(fs + "px font0")) {
-    document.fonts.load(fs + "px font0").then(() => { fit(); draw(); paintPreview(); }, () => {});
+    document.fonts.load(fs + "px font0").then(() => {
+      if (!signal.aborted) { fit(); draw(); paintPreview(); }
+    }, () => {});
   }
-})();
+}
