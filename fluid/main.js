@@ -289,7 +289,10 @@ const channel = new Sandbox({
 });
 
 const RB_H = 78, RB_GB = 1.2e-4, PR = 0.71;
-const RAS = [1e5, 1e6, 1e7];
+// Rayleigh numbers of the Ra button, the first one is the start. 1e7 is left
+// out: there a steady wind builds up along the frictionless floor, faster
+// than the heat solver can carry heat, and the picture breaks into noise.
+const RAS = [1e6, 1e5, 1e4];
 function setRa(sb, Ra) {
   sb.Ra = Ra;
   sb.sim.nu = Math.sqrt(RB_GB * RB_H ** 3 * PR / Ra);
@@ -302,7 +305,7 @@ const convection = new Sandbox({
   brush: 2.2,
   view: "temperature",
 });
-setRa(convection, 1e7);
+setRa(convection, RAS[0]);
 
 //-----------------------------------------------------
 // buttons
