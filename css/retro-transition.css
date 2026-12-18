@@ -1,0 +1,54 @@
+/* What happens on screen when a link leads from one retro page to another
+   (the homepage and the pages that dress like it). Each look has its own,
+   see <html data-look> in js/retro.js:
+
+     desk      a pixel dissolve: the new page appears in 8px squares
+     pocket    the handheld's screen fades out in three shades, then in
+     scroll    the terminal scrolls: the new page pushes the old one up
+     teletext  the screen goes blank and the new page arrives row by row
+
+   Both pages must load this file. Browsers without page-to-page view
+   transitions just switch pages. */
+@view-transition { navigation: auto; }
+
+::view-transition { background: var(--c-bg, #1a1b26); }
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* desk: the old page stays underneath; the new one shows through a mask of
+   2 x 2 squares, first one of the four, then two, three, all */
+html[data-look="desk"]::view-transition-new(root) {
+  mask-size: 16px 16px;
+  animation: retro-dissolve 0.36s step-end both;
+}
+@keyframes retro-dissolve {
+  0%   { mask-image: linear-gradient(transparent, transparent); }
+  10%  { mask-image: conic-gradient(#000 25%, transparent 0); }
+  35%  { mask-image: repeating-conic-gradient(#000 0 25%, transparent 0 50%); }
+  60%  { mask-image: conic-gradient(#000 75%, transparent 0); }
+  85%  { mask-image: none; }
+}
+
+/* pocket: like the homepage's flick from topic to topic, with a blank
+   screen in between */
+html[data-look="pocket"]::view-transition-old(root) { animation: retro-lcd-out 0.18s steps(3) both; }
+html[data-look="pocket"]::view-transition-new(root) { animation: retro-lcd-in 0.18s steps(3, start) 0.2s both; }
+@keyframes retro-lcd-out { to { opacity: 0; transform: translateX(-12px); } }
+@keyframes retro-lcd-in { from { opacity: 0; transform: translateX(12px); } }
+
+/* scroll: twelve jumps, a line feed each */
+html[data-look="scroll"]::view-transition-old(root) { animation: retro-feed-out 0.42s steps(12) both; }
+html[data-look="scroll"]::view-transition-new(root) { animation: retro-feed-in 0.42s steps(12) both; }
+@keyframes retro-feed-out { to { transform: translateY(-100%); } }
+@keyframes retro-feed-in { from { transform: translateY(100%); } }
+
+/* teletext: the old page is gone at once, the new one is uncovered from
+   the top in sixteen rows */
+html[data-look="teletext"]::view-transition-old(root) { opacity: 0; }
+html[data-look="teletext"]::view-transition-new(root) { animation: retro-rows 0.5s steps(16) 0.08s both; }
+@keyframes retro-rows { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
