@@ -1,7 +1,16 @@
-/* Dresses a demo page like the homepage: the palette of the visit, a
-   pinstriped title bar, and on wide screens a pixel window on the dithered
-   desktop. Load it after the page's own stylesheet, with js/retro.js in the
-   <head> and js/retro-page.js first in the <body>.
+/* Dresses a demo page like the homepage: the palette of the visit, and
+   around the page the same furniture as the homepage the visitor came from.
+   js/retro.js puts the look on <html data-look="...">:
+
+     desk      wide screens: a pixel window with a pinstriped title bar
+     pocket    phones: the handheld console
+     scroll    phones: the terminal, with function keys
+     teletext  phones: page number, coloured bands, four coloured keys
+
+   Load this file after the page's own stylesheet, with js/retro.js in the
+   <head>, and js/pages.js and js/retro-page.js first in the <body>. The page
+   itself is expected to be made of <section class="panel"> boxes that start
+   with an <h2>.
 
    A page keeps its own colour names (--bg, --panel, --cyan ...); here they
    are pointed at the palette (--c-*), which js/retro.js sets. The second
@@ -19,18 +28,50 @@
   --orange: var(--c-orange, #FF9E64);
   --purple: var(--c-magenta, #BB9AF7);
   --pad: 6px;
+  --keys: 0px;   /* height of the keys fixed to the bottom of a phone */
 }
 
-html {
-  background: var(--bg);
-}
+html { background: var(--bg); }
 
 body {
-  padding: 0 var(--pad) var(--pad);
+  padding: 0 var(--pad) calc(var(--pad) + var(--keys) + env(safe-area-inset-bottom));
+}
+
+#retro-bar,
+#retro-keys {
+  font-size: 16px;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#retro-keys {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#retro-keys button,
+#retro-bar button {
+  font: inherit; line-height: 1;
+  margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- desk: a window on the dithered desktop ---------- */
+html[data-look="desk"] { --pad: 12px; }
+html[data-look="desk"] {
+  background: repeating-conic-gradient(var(--c-desk1, #0d0e14) 0% 25%, var(--c-desk2, #16171f) 0% 50%) 0 0 / 4px 4px;
+}
+html[data-look="desk"] body {
+  max-width: calc(var(--page-width, 960px) + 2 * var(--pad) + 4px);
+  margin: 16px auto 28px;
+  background: var(--bg);
+  border: 2px solid var(--c-dim, #565f89);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);   /* hard pixel shadow, no blur */
 }
 
 /* the title bar: the close box goes home, the box on the right changes colours */
-#retro-bar {
+html[data-look="desk"] #retro-bar {
   height: 28px;
   margin: 0 calc(-1 * var(--pad)) var(--pad);
   padding: 0 8px;
@@ -42,12 +83,8 @@ body {
     linear-gradient(var(--panel), var(--panel)) top / 100% 5px no-repeat,
     linear-gradient(var(--panel), var(--panel)) bottom / 100% 5px no-repeat,
     repeating-linear-gradient(to bottom, var(--panel) 0 2px, var(--c-dim, #565f89) 2px 4px);
-  user-select: none;
-  -webkit-user-select: none;
 }
-
 #retro-title {
-  font-size: 16px;
   line-height: 24px;
   padding: 0 12px;
   background: var(--panel);
@@ -56,9 +93,8 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 #retro-close,
-#retro-theme {
+#retro-bar #retro-theme {
   flex: none;
   width: 16px;
   height: 16px;
@@ -66,12 +102,10 @@ body {
   border: 2px solid var(--fg);
   background: var(--panel);
   box-shadow: 0 0 0 3px var(--panel);
-  cursor: pointer;
   position: relative;
 }
-
-/* a bigger target for a finger than the 16px box: out to the edges of the
-   bar, and further towards the title and below, but never past the screen */
+/* a bigger target than the 16px box: out to the edges of the bar, and
+   further towards the title and below, but never past the screen */
 #retro-close::after,
 #retro-theme::after {
   content: "";
@@ -79,36 +113,139 @@ body {
   inset: -8px -20px -20px -8px;
 }
 #retro-theme::after { inset: -8px -8px -20px -20px; }
-
 /* four little squares of the palette */
-#retro-theme {
+#retro-bar #retro-theme {
   background:
     linear-gradient(var(--c-red, #F7768E), var(--c-red, #F7768E)) 0 0 / 6px 6px no-repeat,
     linear-gradient(var(--c-yellow, #E0AF68), var(--c-yellow, #E0AF68)) 6px 0 / 6px 6px no-repeat,
     linear-gradient(var(--c-green, #9ECE6A), var(--c-green, #9ECE6A)) 0 6px / 6px 6px no-repeat,
     linear-gradient(var(--c-blue, #7AA2F7), var(--c-blue, #7AA2F7)) 6px 6px / 6px 6px no-repeat;
 }
-
 #retro-close:focus-visible { background: var(--c-sel, #FF9E64); outline: none; }
-#retro-theme:focus-visible { border-color: var(--c-sel, #FF9E64); outline: none; }
+#retro-bar #retro-theme:focus-visible { border-color: var(--c-sel, #FF9E64); outline: none; }
 @media (hover: hover) {
   #retro-close:hover { background: var(--c-sel, #FF9E64); }
-  #retro-theme:hover { border-color: var(--c-sel, #FF9E64); }
+  #retro-bar #retro-theme:hover { border-color: var(--c-sel, #FF9E64); }
 }
 
-/* wide screens: the page is a window on the desktop */
-@media (min-width: 761px) {
-  :root { --pad: 12px; }
-
-  html {
-    background: repeating-conic-gradient(var(--c-desk1, #0d0e14) 0% 25%, var(--c-desk2, #16171f) 0% 50%) 0 0 / 4px 4px;
-  }
-
-  body {
-    max-width: calc(var(--page-width, 960px) + 2 * var(--pad) + 4px);
-    margin: 16px auto 28px;
-    background: var(--bg);
-    border: 2px solid var(--c-dim, #565f89);
-    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);   /* hard pixel shadow, no blur */
-  }
+/* ---------- pocket: the page is the screen of the handheld ---------- */
+html[data-look="pocket"] { --pad: 16px; --keys: 50px; background: var(--c-hi); }
+html[data-look="pocket"] body {
+  position: relative;
+  z-index: 0;
+  background: var(--c-hi);            /* the plastic */
+  padding-bottom: calc(26px + var(--keys) + env(safe-area-inset-bottom));
 }
+/* the dark bezel and the lit screen, behind everything on the page */
+html[data-look="pocket"] body::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 30px; left: 5px; right: 5px;
+  bottom: calc(10px + var(--keys) + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+  border: 7px solid var(--c-desk1);
+  border-radius: 8px 8px 28px 8px;
+  box-shadow: 0 0 0 2px var(--c-dim);
+}
+html[data-look="pocket"] #retro-bar { margin-bottom: 6px; }
+#rp-brand {
+  height: 30px; line-height: 30px;
+  text-align: center; letter-spacing: 1px;
+  color: var(--c-fg);
+  position: relative;
+}
+#rp-brand span { color: var(--c-dim); }
+#rp-led {
+  position: absolute; left: -6px; top: 11px; width: 8px; height: 8px;
+  background: var(--c-red); box-shadow: 0 0 6px var(--c-red);
+}
+#rp-top {
+  display: flex; justify-content: space-between; gap: 8px;
+  margin: 11px -4px 0;
+  padding: 3px 6px;
+  color: var(--c-barfg); background: var(--c-bar);
+  white-space: nowrap;
+}
+html[data-look="pocket"] #retro-keys {
+  justify-content: center; align-items: center; gap: 12px;
+  height: calc(var(--keys) + env(safe-area-inset-bottom));
+  background: var(--c-hi);
+  border-top: 2px solid var(--c-dim);
+}
+html[data-look="pocket"] #retro-keys button {
+  font-size: 14px; padding: 10px 14px; border-radius: 14px;
+  color: var(--c-fg); background: var(--c-desk1);
+}
+html[data-look="pocket"] #retro-keys button:active { color: var(--c-sel); }
+
+/* ---------- scroll: the terminal ---------- */
+html[data-look="scroll"] { --pad: 8px; --keys: 54px; }
+#rs-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; justify-content: space-between; gap: 8px;
+  margin: 0 calc(-1 * var(--pad));
+  padding: 5px 10px;
+  color: var(--c-barfg); background: var(--c-bar);
+  white-space: nowrap;
+}
+#rs-bar i, #rs-prompt i { font-style: normal; color: var(--c-green); }
+#rs-prompt { margin: 12px 2px 10px; white-space: nowrap; overflow: hidden; color: var(--c-fg); }
+#rs-prompt .at { color: var(--c-dim); }
+#rs-prompt .host { color: var(--c-cyan); }
+#rs-prompt .dir { color: var(--c-blue); }
+#rs-prompt .cursor { color: var(--c-orange); }
+html[data-look="scroll"] #retro-keys {
+  background: var(--c-bg);
+  border-top: 2px solid var(--c-frame);
+}
+html[data-look="scroll"] #retro-keys button {
+  flex: 1; padding: 14px 0; margin: 4px 2px;
+  color: var(--c-barfg); background: var(--c-bar);
+  white-space: nowrap;
+}
+html[data-look="scroll"] #retro-keys b { font-weight: normal; color: var(--c-orange); }
+html[data-look="scroll"] #retro-keys button:active { background: var(--c-sel); color: var(--c-selfg); }
+html[data-look="scroll"] #retro-keys button:active b { color: var(--c-selfg); }
+
+/* ---------- teletext: page number, bands of flat colour, coloured keys ---------- */
+html[data-look="teletext"] { --pad: 8px; --keys: 58px; }
+#rt-head {
+  display: flex; justify-content: space-between;
+  padding: 10px 0 8px;
+  font-size: 20px;
+  color: var(--c-fg);
+}
+#rt-head .name { color: var(--c-green); }
+#rt-head .seek { color: var(--c-yellow); }
+#rt-band {
+  display: flex; justify-content: space-between;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  font-size: 20px;
+  color: var(--c-bg); background: var(--c-blue);
+}
+html[data-look="teletext"] #retro-keys {
+  gap: 4px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+}
+html[data-look="teletext"] #retro-keys button { flex: 1; padding: 13px 0; font-size: 18px; color: var(--c-bg); }
+html[data-look="teletext"] #retro-keys button:nth-child(1) { background: var(--c-red); }
+html[data-look="teletext"] #retro-keys button:nth-child(2) { background: var(--c-green); }
+html[data-look="teletext"] #retro-keys button:nth-child(3) { background: var(--c-yellow); }
+html[data-look="teletext"] #retro-keys button:nth-child(4) { background: var(--c-blue); }
+html[data-look="teletext"] #retro-keys button:active { filter: brightness(1.3); }
+/* the page's boxes lose their frames: each starts with a band instead */
+html[data-look="teletext"] .panel {
+  border: 0;
+  background: none;
+  padding-left: 0; padding-right: 0;
+}
+html[data-look="teletext"] .panel > h2 {
+  padding: 4px 8px;
+  color: var(--c-bg); background: var(--c-yellow);
+}
+html[data-look="teletext"] .panel:nth-of-type(3n+2) > h2 { background: var(--c-cyan); }
+html[data-look="teletext"] .panel:nth-of-type(3n) > h2 { background: var(--c-magenta); }
+html[data-look="teletext"] .panel > h2 :not(button) { color: inherit; }

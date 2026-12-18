@@ -4,9 +4,10 @@
 // preview picture into a few dithered colours.
 //
 // Loaded in the <head>, so that the palette is set before anything is drawn.
-// A visit keeps one palette across pages. The first page of a visit picks
-// one at random, and a page that loads this file with data-reload="reroll"
-// (the homepage) picks again when it is refreshed.
+// A visit keeps one palette, and on a phone one of three looks, across
+// pages. The first page of a visit picks them at random, and a page that
+// loads this file with data-reload="reroll" (the homepage) picks again when
+// it is refreshed.
 //-----------------------------------------------------
 "use strict";
 
@@ -250,6 +251,20 @@ retro.shrink = function (im, w, h) {
 retro.reroll = !!document.currentScript && document.currentScript.dataset.reload === "reroll";
 retro.applyTheme(retro.visit("theme", THEME_NAMES, retro.reroll));
 
+// ---------- the look ----------
+// A wide screen gets the desktop look. A phone gets one of three, picked
+// like the palette: at random, kept for the visit. The homepage and the
+// pages that dress like it read it from <html data-look="...">: desk,
+// pocket, scroll or teletext. (This file must come after the viewport meta.)
+retro.LOOKS = ["pocket", "scroll", "teletext"];
+retro.setLook = function (name) {
+  retro.look = name;   // "" on a wide screen
+  if (name) retro.store("layout", name);
+  document.documentElement.dataset.look = name || "desk";
+};
+retro.setLook(window.matchMedia("(max-width: 760px), (max-height: 440px)").matches
+  ? retro.visit("layout", retro.LOOKS, retro.reroll) : "");
+
 // A page that the browser's back button brings back as it was did not run
 // this file again: catch up if the palette changed on the page in between.
 window.addEventListener("pageshow", event => {
@@ -257,4 +272,16 @@ window.addEventListener("pageshow", event => {
   let name = null;
   try { name = sessionStorage.getItem("ylabz.theme"); } catch (e) { /* private mode */ }
   if (THEMES[name] && name !== retro.theme) retro.applyTheme(name);
+});
+
+// Page transitions (css/retro-transition.css) need both pages to take part.
+// On the way to a page that does not, call the transition off here: left to
+// find out for itself, the browser logs an error on that page.
+retro.DRESSED = ["fluid", "cube"];   // the topics that take part, besides the homepage
+window.addEventListener("pageswap", event => {
+  const vt = event.viewTransition;
+  const to = event.activation && event.activation.entry && event.activation.entry.url;
+  if (!vt || !to) return;
+  const folder = new URL(to).pathname.split("/")[1];
+  if (folder && folder !== "index.html" && !retro.DRESSED.includes(folder)) vt.skipTransition();
 });
