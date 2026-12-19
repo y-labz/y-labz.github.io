@@ -83,7 +83,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// universe <span class="dim" id="gol-state">running</span></h2>
+          <h2 class="tui-heading"><span class="title-box">universe</span><span class="hint-box" id="gol-state">running</span></h2>
           <div class="stage">
             <canvas id="life" aria-label="128 by 128 Conway Game of Life grid"></canvas>
           </div>
@@ -95,7 +95,7 @@ export function mount(ctx) {
           </div>
         </section>
         <section class="panel log-panel">
-          <h2>// census</h2>
+          <h2 class="tui-heading"><span class="title-box">census</span></h2>
           <div id="census-bar"></div>
           <div id="log"></div>
         </section>

@@ -74,7 +74,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// Fourier epicycles <span class="dim" id="freq-info">${pfft.length} harmonics</span></h2>
+          <h2 class="tui-heading"><span class="title-box">Fourier epicycles</span><span class="hint-box" id="freq-info">${pfft.length} harmonics</span></h2>
           <div class="stage">
             <canvas id="fourier" aria-label="Fourier epicycles drawing yen symbol"></canvas>
           </div>

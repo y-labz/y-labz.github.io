@@ -97,6 +97,22 @@
 .topic-reader-demo footer { text-align: center; margin: 2px 0 4px; }
 .topic-reader-demo footer a { color: var(--cyan); }
 
+/* Mobile reader TUI polish */
+html[data-look="scroll"] .topic-reader-demo .reader-wrap {
+  padding-top: 8px;
+}
+html[data-look="scroll"] .topic-reader-demo .reader-mob-panel {
+  width: 100%;
+}
+html[data-look="scroll"] .topic-reader-demo .paper {
+  box-shadow: none;
+  border: 1px solid var(--c-frame);
+}
+html[data-look="scroll"] .topic-reader-demo .reader-bar {
+  margin-top: 8px;
+  justify-content: space-between;
+}
+
 @media (max-width: 760px) {
   .topic-reader-demo .paper {
     height: min(500px, 68dvh);

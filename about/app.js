@@ -61,7 +61,8 @@ export function mount(ctx) {
     `;
   } else {
     el.innerHTML = `
-      <div class="about-box">
+      <div class="about-box panel">
+        <h2 class="tui-heading"><span class="title-box">about y-labz</span><span class="hint-box">README</span></h2>
         <div id="log"></div>
         <footer><a href="#/">← y-labz</a></footer>
       </div>
@@ -70,13 +71,6 @@ export function mount(ctx) {
 
   const logEl = el.querySelector("#log");
   const term = new TerminalLog(logEl, { typeDelay: 25, cursorChar: "█", signal });
-
-  if (!isTiled) {
-    const ban = document.createElement("div");
-    ban.id = "banner";
-    ban.innerHTML = retro.bannerHtml();
-    logEl.appendChild(ban);
-  }
 
   if (isTiled) {
     mountTopicDesk(ctx, {

@@ -168,7 +168,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// phyllotaxis disk <span class="dim" id="seed-info">1000 seeds</span></h2>
+          <h2 class="tui-heading"><span class="title-box">phyllotaxis disk</span><span class="hint-box" id="seed-info">1000 seeds</span></h2>
           <div class="stage">
             <canvas id="sunflower" aria-label="Sunflower seed arrangement canvas"></canvas>
           </div>
@@ -176,7 +176,7 @@ export function mount(ctx) {
         </section>
 
         <section class="panel ctrl-panel">
-          <h2>// controls</h2>
+          <h2 class="tui-heading"><span class="title-box">controls</span></h2>
           ${controlsHtml}
         </section>
       </main>

@@ -73,3 +73,8 @@
   line-height: 1.35;
   padding: 2px 8px;
 }
+
+/* Mobile about TUI polish */
+html[data-look="scroll"] .topic-about .about-box {
+  margin-top: 8px;
+}

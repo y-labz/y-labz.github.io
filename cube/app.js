@@ -222,11 +222,11 @@ export function mount(ctx) {
 
       <main>
         <section class="panel" id="cube-panel">
-          <h2>// the cube <span class="dim">drag to look around</span></h2>
+          <h2 class="tui-heading"><span class="title-box">the cube</span><span class="hint-box">drag to look</span></h2>
         </section>
 
         <section class="panel" id="sticker-panel">
-          <h2><span id="sticker-title">// the cube as a graph</span> <span class="dim">tap a loop to turn it</span></h2>
+          <h2 class="tui-heading"><span id="sticker-title" class="title-box">the cube as a graph</span><span class="hint-box">tap a loop</span></h2>
           <div class="stage">
             <canvas id="stickers"></canvas>
             <canvas id="cube" title="drag to look around"></canvas>
@@ -245,7 +245,7 @@ export function mount(ctx) {
         </section>
 
         <section class="panel" id="graph-panel">
-          <h2>// you are here <span class="dim">click a neighbour to step</span></h2>
+          <h2 class="tui-heading"><span class="title-box">you are here</span><span class="hint-box">tap neighbour</span></h2>
           <canvas id="graph"></canvas>
           <p class="legend">
             <span class="g">● closer to solved</span>
@@ -255,7 +255,7 @@ export function mount(ctx) {
         </section>
 
         <section class="panel" id="hist-panel">
-          <h2>// the whole graph, layer by layer</h2>
+          <h2 class="tui-heading"><span class="title-box">layer by layer</span></h2>
           <canvas id="hist"></canvas>
           <div class="actions">
             <button id="btn-bfs">run BFS</button>
@@ -265,12 +265,12 @@ export function mount(ctx) {
         </section>
 
         <section class="panel" id="log-panel">
-          <h2>// log</h2>
+          <h2 class="tui-heading"><span class="title-box">log</span></h2>
           <div id="log"></div>
         </section>
 
         <section class="panel notes" id="notes">
-          <h2>// the hidden graph</h2>
+          <h2 class="tui-heading"><span class="title-box">the hidden graph</span></h2>
           ${CUBE_NOTES_HTML}
         </section>
       </main>
@@ -393,7 +393,7 @@ export function mount(ctx) {
       stickerPanel.insertBefore(movesEl, legend);
       stickerPanel.append(statusEl);
     }
-    $("sticker-title").textContent = desk ? "// the sticker graph" : "// the cube as a graph";
+    $("sticker-title").textContent = desk ? "the sticker graph" : "the cube as a graph";
   }
 
   function resize() {

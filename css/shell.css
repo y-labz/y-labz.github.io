@@ -574,10 +574,134 @@ html[data-look="scroll"] #plain {
 #rs-prompt .at { color: var(--c-dim); }
 #rs-prompt .host { color: var(--c-cyan); }
 #rs-prompt .dir { color: var(--c-blue); }
-#rs-prompt .cursor { color: var(--c-orange); }
+#rs-prompt .cursor {
+  color: var(--c-orange);
+  animation: blink 1s steps(2, start) infinite;
+}
 
 html[data-look="scroll"] #viewport {
   padding: 0 8px 12px;
+}
+
+/* Mobile CRT scanlines, vignette & subtle phosphor glow */
+html.crt-on[data-look="scroll"] body {
+  text-shadow: 0 0 0.3em color-mix(in srgb, currentColor 32%, transparent);
+}
+
+html.crt-on[data-look="scroll"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* Unified mobile topic TUI styling (strictly scoped to scroll look) */
+html[data-look="scroll"] #viewport.is-topic {
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-x: hidden;
+}
+
+html[data-look="scroll"] #viewport.is-topic header {
+  text-align: left;
+  margin: 0 2px 12px;
+}
+
+html[data-look="scroll"] #viewport.is-topic header h1,
+html[data-look="scroll"] #viewport.is-topic header #banner {
+  display: none;
+}
+
+html[data-look="scroll"] #viewport.is-topic header .tagline {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-dim);
+  line-height: 1.25;
+}
+
+html[data-look="scroll"] #viewport.is-topic main {
+  gap: 14px;
+}
+
+html[data-look="scroll"] #viewport.is-topic .panel,
+html[data-look="scroll"] #viewport.is-topic .box,
+html[data-look="scroll"] #viewport.is-topic .about-box {
+  background: var(--c-hi);
+  border: 1px solid var(--c-frame);
+  border-radius: 0;
+  padding: 12px 10px 10px;
+  position: relative;
+}
+
+html[data-look="scroll"] #viewport.is-topic .tui-heading {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: normal;
+  line-height: 1;
+  margin: -20px 2px 10px;
+  pointer-events: none;
+  min-width: 0;
+}
+
+html[data-look="scroll"] #viewport.is-topic .tui-heading .title-box,
+html[data-look="scroll"] #viewport.is-topic .tui-heading .hint-box,
+html[data-look="scroll"] #viewport.is-topic .tui-heading .tabs {
+  pointer-events: auto;
+  background: var(--c-bg);
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+html[data-look="scroll"] #viewport.is-topic .tui-heading .hint-box {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+html[data-look="scroll"] #viewport.is-topic .title-box {
+  color: var(--c-cyan);
+}
+html[data-look="scroll"] #viewport.is-topic .title-box::before {
+  content: "┤ ";
+  color: var(--c-frame);
+}
+html[data-look="scroll"] #viewport.is-topic .title-box::after {
+  content: " ├";
+  color: var(--c-frame);
+}
+
+html[data-look="scroll"] #viewport.is-topic .hint-box {
+  color: var(--c-dim);
+}
+html[data-look="scroll"] #viewport.is-topic .hint-box::before {
+  content: "┤ ";
+  color: var(--c-frame);
+}
+html[data-look="scroll"] #viewport.is-topic .hint-box::after {
+  content: " ├";
+  color: var(--c-frame);
+}
+
+html[data-look="scroll"] #viewport.is-topic .panel h2 .dim {
+  float: none;
+}
+
+html[data-look="scroll"] #viewport.is-topic button,
+html[data-look="scroll"] #viewport.is-topic .btn {
+  border-radius: 0;
+  font-size: 15px;
+}
+
+html[data-look="scroll"] #viewport.is-topic footer {
+  display: none;
 }
 
 #retro-keys {
@@ -786,7 +910,8 @@ html.crt-on[data-look="desk"] #win::after {
   grid-template-columns: auto 1fr;
   gap: 8px 10px;
   padding: 14px 8px 10px;
-  border: 2px solid var(--c-frame);
+  border: 1px solid var(--c-frame);
+  background: var(--c-hi);
   animation: appear 0.2s steps(3) both;
   animation-delay: calc(var(--i) * 50ms + 180ms);
 }
@@ -798,14 +923,19 @@ html.crt-on[data-look="desk"] #win::after {
 .home-mobile .card .no,
 .home-mobile .card .tag {
   position: absolute;
-  top: -10px;
-  padding: 0 6px;
+  top: -9px;
+  padding: 0 3px;
   background: var(--c-bg);
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 1;
 }
 
 .home-mobile .card .no { left: 8px; color: var(--c-green); }
 .home-mobile .card .tag { right: 8px; }
+.home-mobile .card .no::before,
+.home-mobile .card .tag::before { content: "┤ "; color: var(--c-frame); }
+.home-mobile .card .no::after,
+.home-mobile .card .tag::after { content: " ├"; color: var(--c-frame); }
 .home-mobile .card canvas { border: 1px solid var(--c-frame); }
 .home-mobile .card .info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .home-mobile .card .title { font-size: 18px; line-height: 1.05; color: var(--c-orange); }

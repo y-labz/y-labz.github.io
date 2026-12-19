@@ -102,7 +102,7 @@ const router = createRouter({
       renderMobileKeys([
         ["lucky", "<b>F1</b> Lucky"],
         ["theme", "<b>F2</b> Theme"],
-        ["coffee", "<b>F3</b> Coffee"],
+        ["crt", "<b>F3</b> CRT"],
         ["top", "<b>F4</b> Top"],
       ]);
     } else {
@@ -111,7 +111,7 @@ const router = createRouter({
       renderMobileKeys([
         ["home", "<b>F1</b> Home"],
         ["theme", "<b>F2</b> Theme"],
-        ["coffee", "<b>F3</b> Coffee"],
+        ["crt", "<b>F3</b> CRT"],
         ["top", "<b>F4</b> Top"],
       ]);
     }
@@ -122,6 +122,7 @@ const mobileActions = {
   home: () => router.navigate(""),
   lucky: () => router.navigate(luckySlug()),
   theme: () => retro.nextTheme(),
+  crt: () => retro.applyCrt(!retro.crt),
   coffee: () => openTab(KOFI),
   top: () => window.scrollTo(0, 0),
 };

@@ -120,7 +120,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// complex plane <span class="dim">zₙ₊₁ = zₙ² + c</span></h2>
+          <h2 class="tui-heading"><span class="title-box">complex plane</span><span class="hint-box">zₙ₊₁ = zₙ² + c</span></h2>
           <div class="stage">
             <canvas id="plane" aria-label="Complex plane for z squared plus c"></canvas>
           </div>
@@ -138,7 +138,7 @@ export function mount(ctx) {
           <p class="readout" id="readout"></p>
         </section>
         <section class="panel log-panel">
-          <h2>// orbit log</h2>
+          <h2 class="tui-heading"><span class="title-box">orbit log</span></h2>
           <div id="log"></div>
         </section>
       </main>

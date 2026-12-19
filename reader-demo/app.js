@@ -92,16 +92,21 @@ export function mount(ctx) {
   } else {
     el.innerHTML = `
       <div class="reader-wrap" lang="zh-Hant">
-        <div class="paper" id="paper">
-          <div class="page" id="page">讀取中…</div>
-          <button class="nav-button left" id="btn-next" aria-label="下一頁 (Next page)"></button>
-          <button class="nav-button right" id="btn-prev" aria-label="上一頁 (Previous page)"></button>
-        </div>
-        <div class="reader-bar">
-          <button id="bar-prev" class="bar-btn">→ 上一頁</button>
-          <span id="page-info">1 / 1</span>
-          <button id="bar-next" class="bar-btn">下一頁 ←</button>
-        </div>
+        <section class="panel reader-mob-panel">
+          <h2 class="tui-heading">
+            <span class="title-box">vertical reader</span>
+            <span class="hint-box" id="page-info">1 / 1</span>
+          </h2>
+          <div class="paper" id="paper">
+            <div class="page" id="page">讀取中…</div>
+            <button class="nav-button left" id="btn-next" aria-label="下一頁 (Next page)"></button>
+            <button class="nav-button right" id="btn-prev" aria-label="上一頁 (Previous page)"></button>
+          </div>
+          <div class="reader-bar">
+            <button id="bar-prev" class="bar-btn">→ prev</button>
+            <button id="bar-next" class="bar-btn">next ←</button>
+          </div>
+        </section>
         <footer><a href="#/">← y-labz</a></footer>
       </div>
     `;

@@ -387,3 +387,27 @@
   place-items: center;
   overflow: hidden;
 }
+
+/* Mobile ASCII TUI polish */
+html[data-look="scroll"] .topic-ascii #main {
+  gap: 16px;
+  padding-top: 8px;
+}
+html[data-look="scroll"] .topic-ascii .btn.primary {
+  background: var(--c-sel);
+  border-color: var(--c-sel);
+  color: var(--c-selfg);
+}
+html[data-look="scroll"] .topic-ascii #blocks,
+html[data-look="scroll"] .topic-ascii .btn {
+  border-color: var(--c-frame);
+  color: var(--c-fg);
+  border-radius: 0;
+}
+html[data-look="scroll"] .topic-ascii #stage {
+  flex-direction: column;
+  align-items: center;
+}
+html[data-look="scroll"] .topic-ascii .ascii-stage-head {
+  align-self: stretch;
+}

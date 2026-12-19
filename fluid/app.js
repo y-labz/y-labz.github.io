@@ -387,7 +387,7 @@ export function mount(ctx) {
           <h2 class="tui-heading">
             <span class="title-box" id="notes-title">the story</span>
             <span class="tabs" role="tablist">
-              <button id="tab-en" class="tab on" role="tab" aria-selected="true" aria-controls="text-en">English</button>
+              <button id="tab-en" class="tab on" role="tab" aria-selected="true" aria-controls="text-en">EN</button>
               <button id="tab-zh" class="tab" role="tab" aria-selected="false" aria-controls="text-zh">CN</button>
             </span>
           </h2>

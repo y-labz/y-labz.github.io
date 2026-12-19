@@ -105,7 +105,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// RK4 phase trace <span class="dim" id="pend-info">300-point inferno trail</span></h2>
+          <h2 class="tui-heading"><span class="title-box">RK4 phase trace</span><span class="hint-box" id="pend-info">300-pt trail</span></h2>
           <div class="stage">
             <canvas id="pendulum" aria-label="Double pendulum simulation canvas"></canvas>
           </div>

@@ -118,7 +118,7 @@ export function mount(ctx) {
       </header>
       <main>
         <section class="panel stage-panel">
-          <h2>// 10×10 grid <span class="dim" id="maze-phase">carving</span></h2>
+          <h2 class="tui-heading"><span class="title-box">10×10 grid</span><span class="hint-box" id="maze-phase">carving</span></h2>
           <div class="stage">
             <canvas id="maze" aria-label="10 by 10 TRON maze canvas"></canvas>
           </div>
@@ -127,7 +127,7 @@ export function mount(ctx) {
           </div>
         </section>
         <section class="panel log-panel">
-          <h2>// pathfinder log</h2>
+          <h2 class="tui-heading"><span class="title-box">pathfinder log</span></h2>
           <div id="log"></div>
         </section>
       </main>

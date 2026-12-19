@@ -129,13 +129,16 @@ export function mount(ctx) {
     mainWindow = elNode("div", { id: "main" });
     panel = elNode("div", { id: "panel", className: "box" });
     stage = elNode("div", { id: "stage", className: "box" });
+    panel.append(
+      elNode("h2", { className: "tui-heading" },
+        elNode("span", { className: "title-box", textContent: "controls" }))
+    );
+    stage.append(
+      elNode("h2", { className: "tui-heading ascii-stage-head" },
+        elNode("span", { className: "title-box", textContent: "ascii output" }))
+    );
     mainWindow.append(panel, stage);
     el.append(mainWindow);
-
-    panel.append(
-      elNode("div", { id: "banner", textContent: banner }),
-      elNode("div", { id: "title", textContent: "> Chinese ASCII Art" }),
-    );
   }
 
   const upload = elNode("input", { type: "file", id: "upload", accept: "image/*" });
