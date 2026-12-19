@@ -4,6 +4,7 @@
 //   #/<slug>      -> <slug>/app.js module
 //-----------------------------------------------------
 import { findPage } from "./pages.js";
+import { createDeskFrame } from "./desk-frame.js";
 
 export function parseHash(hash = location.hash) {
   const raw = String(hash || "").replace(/^#/, "").trim();
@@ -49,15 +50,73 @@ function pruneStyles(keepHref) {
 
 export function createRouter({ viewport, retro, shellState, onRoute }) {
   let activeCleanup = null;
+  let activeBeforeLeave = null;
+  let activeSlot = null;
+  let deskFrame = null;
   let currentNavId = 0;
   let currentRoute = null;
   let currentLook = null;
+  let leaving = false;
+  let pendingEntryCommand = null;
 
-  function teardown() {
+  function isDeskFramed(route) {
+    return !retro.look;
+  }
+
+  function teardownActive() {
+    activeBeforeLeave = null;
     if (!activeCleanup) return;
     const fn = activeCleanup;
     activeCleanup = null;
     try { fn(); } catch (err) { console.error("Route cleanup error:", err); }
+  }
+
+  function teardownFrame() {
+    if (!deskFrame) return;
+    const df = deskFrame;
+    deskFrame = null;
+    activeSlot = null;
+    try { df.destroy(); } catch (err) { console.error("Desk frame destroy error:", err); }
+  }
+
+  function makeCtx(el, route, { animateBottom = false, entryCommand = "" } = {}) {
+    const ac = new AbortController();
+    const cleanupFns = [];
+    let beforeLeaveFn = null;
+    const onCleanup = fn => {
+      if (typeof fn === "function") cleanupFns.push(fn);
+    };
+    const onTheme = fn => {
+      const unsub = retro.onTheme(fn);
+      cleanupFns.push(unsub);
+      return unsub;
+    };
+    const onBeforeLeave = fn => {
+      beforeLeaveFn = typeof fn === "function" ? fn : null;
+    };
+    const cleanup = () => {
+      ac.abort();
+      for (let i = cleanupFns.length - 1; i >= 0; i--) {
+        try { cleanupFns[i](); } catch (err) { console.error("Cleanup callback error:", err); }
+      }
+    };
+    const ctx = {
+      el,
+      viewport,
+      retro,
+      navigate,
+      signal: ac.signal,
+      onCleanup,
+      onTheme,
+      onBeforeLeave,
+      look: retro.look || "desk",
+      shellState,
+      page: route.page,
+      deskFrame,
+      animateBottom,
+      entryCommand,
+    };
+    return { ctx, cleanup, getBeforeLeave: () => beforeLeaveFn };
   }
 
   async function render(route, { animate = true, force = false } = {}) {
@@ -66,6 +125,8 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
       return;
     }
     const id = ++currentNavId;
+    const entryCommand = pendingEntryCommand || "";
+    pendingEntryCommand = null;
 
     const moduleUrl = route.kind === "home"
       ? (retro.look === "scroll" ? "../views/home-mobile.js" : "../views/home-desk.js")
@@ -77,7 +138,7 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
     } catch (err) {
       console.error("Failed to load view:", moduleUrl, err);
       if (id === currentNavId && route.kind !== "home") {
-        navigate("", { replace: true });
+        navigate("", { replace: true, skipBeforeLeave: true });
       }
       return;
     }
@@ -87,27 +148,98 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
     await loadStyle(styleHref);
     if (id !== currentNavId) return;
 
+    const nextFramed = isDeskFramed(route);
+    const prevFramed = Boolean(deskFrame && activeSlot && currentLook === retro.look);
+
+    // Desktop framed -> Desktop framed: keep top/bottom bands fixed & roll up middle slot
+    if (nextFramed && prevFramed) {
+      const overlapFirstRow = false;
+
+      // Interrupt any running transition and clean up old slot immediately
+      deskFrame.cancelTransition();
+      deskFrame.hideDialog();
+      deskFrame.clearBoot();
+
+      const oldCleanup = activeCleanup;
+      const oldSlot = activeSlot;
+      activeCleanup = null;
+      activeBeforeLeave = null;
+
+      // Remove old topic stylesheet only after transition finishes if leaving a topic;
+      // keep incoming stylesheet loaded right away.
+      const slotCls = route.kind === "home" ? "slot-home" : `slot-topic topic-${route.slug}`;
+      const inSlot = deskFrame.createSlot(slotCls);
+
+      onRoute(route);
+      viewport.className = "is-desk-frame";
+      viewport.classList.remove("off");
+
+      const handle = makeCtx(inSlot, route, { animateBottom: animate, entryCommand });
+      const ret = mod.mount(handle.ctx);
+      if (typeof ret === "function") handle.ctx.onCleanup(ret);
+
+      activeCleanup = handle.cleanup;
+      activeBeforeLeave = handle.getBeforeLeave();
+      activeSlot = inSlot;
+      currentRoute = route;
+      currentLook = retro.look;
+
+      const finishOld = () => {
+        if (oldCleanup) {
+          try { oldCleanup(); } catch (err) { console.error("Route cleanup error:", err); }
+        }
+        pruneStyles(styleHref);
+      };
+
+      if (animate) {
+        deskFrame.transitionSlots({
+          outSlot: oldSlot,
+          inSlot,
+          overlapFirstRow,
+          onComplete: finishOld,
+        });
+      } else {
+        deskFrame.setSlot(inSlot);
+        finishOld();
+      }
+      return;
+    }
+
     const swap = () => {
-      teardown();
+      teardownActive();
       pruneStyles(styleHref);
 
-      const ac = new AbortController();
-      const cleanupFns = [];
-      const onCleanup = fn => {
-        if (typeof fn === "function") cleanupFns.push(fn);
-      };
-      const onTheme = fn => {
-        const unsub = retro.onTheme(fn);
-        cleanupFns.push(unsub);
-        return unsub;
-      };
-
-      activeCleanup = () => {
-        ac.abort();
-        for (let i = cleanupFns.length - 1; i >= 0; i--) {
-          try { cleanupFns[i](); } catch (err) { console.error("Cleanup callback error:", err); }
+      if (nextFramed) {
+        if (!deskFrame) {
+          viewport.className = "is-desk-frame";
+          viewport.innerHTML = "";
+          deskFrame = createDeskFrame(viewport, retro);
+        } else {
+          deskFrame.hideDialog();
+          deskFrame.clearBoot();
+          viewport.className = "is-desk-frame";
         }
-      };
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+
+        const slotCls = route.kind === "home" ? "slot-home" : `slot-topic topic-${route.slug}`;
+        const slot = deskFrame.createSlot(slotCls);
+        deskFrame.setSlot(slot);
+        onRoute(route);
+
+        const handle = makeCtx(slot, route, { animateBottom: false, entryCommand });
+        const ret = mod.mount(handle.ctx);
+        if (typeof ret === "function") handle.ctx.onCleanup(ret);
+
+        activeCleanup = handle.cleanup;
+        activeBeforeLeave = handle.getBeforeLeave();
+        activeSlot = slot;
+        currentRoute = route;
+        currentLook = retro.look;
+        return;
+      }
+
+      teardownFrame();
 
       viewport.className = route.kind === "home"
         ? "is-home"
@@ -119,21 +251,12 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
 
       onRoute(route);
 
-      const ctx = {
-        el: viewport,
-        viewport,
-        retro,
-        navigate,
-        signal: ac.signal,
-        onCleanup,
-        onTheme,
-        look: retro.look || "desk",
-        shellState,
-        page: route.page,
-      };
+      const handle = makeCtx(viewport, route, { animateBottom: false, entryCommand });
+      const ret = mod.mount(handle.ctx);
+      if (typeof ret === "function") handle.ctx.onCleanup(ret);
 
-      const ret = mod.mount(ctx);
-      if (typeof ret === "function") onCleanup(ret);
+      activeCleanup = handle.cleanup;
+      activeBeforeLeave = handle.getBeforeLeave();
 
       if (route.kind === "topic" && !retro.look) {
         viewport.focus({ preventScroll: true });
@@ -166,8 +289,7 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
     return clean ? `#/${clean}` : "#/";
   }
 
-  function navigate(to = "", { replace = false } = {}) {
-    const hash = targetHash(to);
+  function commitNavigate(hash, { replace = false } = {}) {
     if (replace) {
       history.replaceState(null, "", hash);
       render(parseHash(hash), { animate: true });
@@ -178,6 +300,37 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
     } else if (viewport.classList.contains("off")) {
       remount({ animate: false });
     }
+  }
+
+  function navigate(to = "", opts = {}) {
+    const hash = targetHash(to);
+    const targetRoute = parseHash(hash);
+
+    if (opts.entryCommand) {
+      pendingEntryCommand = opts.entryCommand;
+    }
+
+    if (
+      !opts.skipBeforeLeave &&
+      activeBeforeLeave &&
+      !leaving &&
+      !(currentRoute && currentRoute.kind === targetRoute.kind && currentRoute.slug === targetRoute.slug)
+    ) {
+      leaving = true;
+      const hook = activeBeforeLeave;
+      const hookOpts = { ...opts };
+      Promise.resolve()
+        .then(() => hook(targetRoute, hookOpts))
+        .catch(() => {})
+        .finally(() => {
+          leaving = false;
+          if (hookOpts.entryCommand) pendingEntryCommand = hookOpts.entryCommand;
+          commitNavigate(hash, hookOpts);
+        });
+      return;
+    }
+
+    commitNavigate(hash, opts);
   }
 
   function remount({ animate = false } = {}) {

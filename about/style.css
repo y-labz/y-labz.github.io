@@ -63,3 +63,13 @@
   .topic-about .about-box { padding: 10px 12px; }
   .topic-about #log { font-size: 1rem; }
 }
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-about .about-tiled {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-slot.topic-about #log {
+  font-size: var(--fs);
+  line-height: 1.35;
+  padding: 2px 8px;
+}

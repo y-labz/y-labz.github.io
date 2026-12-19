@@ -1,6 +1,38 @@
 // Double Pendulum (RK4 Chaos): SPA topic module.
 //-----------------------------------------------------
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
+
 export const style = new URL("./style.css", import.meta.url).href;
+
+const PEND_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Launch", "launch"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Pause", "pause"],
+  ["F10", "Home", "home"],
+];
+
+const PEND_TAGLINE = "4th-order Runge-Kutta chaos · click canvas to randomize initial pose";
+
+const PEND_HELP = [
+  [["USAGE", "green"]],
+  [["  click canvas    ", "yellow"], ["relaunch with random initial pose", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Launch      ", "cyan"], ["relaunch random pose", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Pause       ", "cyan"], ["pause / resume simulation", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  launch  pause   ", "cyan"], ["relaunch / pause simulation", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const M1 = 10;
 const M2 = 10;
@@ -41,27 +73,51 @@ function rk4Step(y, dt) {
 }
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <h1>Double Pendulum</h1>
-      <p class="tagline">4th-order Runge-Kutta chaos · click canvas to randomize initial pose</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// RK4 phase trace <span class="dim" id="pend-info">300-point inferno trail</span></h2>
-        <div class="stage">
-          <canvas id="pendulum" aria-label="Double pendulum simulation canvas"></canvas>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled pend-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">RK4 phase trace</span>
+              <span class="hint-box" id="pend-info">300-point trail</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="pendulum" aria-label="Double pendulum simulation canvas"></canvas>
+            </div>
+            <div class="tui-actions">
+              <button id="btn-launch" class="primary">relaunch</button>
+              <button id="btn-pause" class="toggle push-right">pause</button>
+            </div>
+          </section>
         </div>
-        <div class="actions">
-          <button id="btn-launch" class="primary">relaunch</button>
-          <button id="btn-pause" class="toggle">pause</button>
-        </div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>Double Pendulum</h1>
+        <p class="tagline">4th-order Runge-Kutta chaos · click canvas to randomize initial pose</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// RK4 phase trace <span class="dim" id="pend-info">300-point inferno trail</span></h2>
+          <div class="stage">
+            <canvas id="pendulum" aria-label="Double pendulum simulation canvas"></canvas>
+          </div>
+          <div class="actions">
+            <button id="btn-launch" class="primary">relaunch</button>
+            <button id="btn-pause" class="toggle">pause</button>
+          </div>
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#pendulum");
   const ctx2d = canvas.getContext("2d");
@@ -73,6 +129,12 @@ export function mount(ctx) {
   let size = 500;
   let dpr = 1;
   let rafId = 0;
+  let lastNow = 0;
+  let simAcc = 0;
+  let trailAcc = 0;
+  const FIXED_DT = 0.008;
+  const TIME_SCALE = 0.55;
+  const TRAIL_INTERVAL = 1 / 45;
 
   let colors = {};
   function syncColors() {
@@ -108,15 +170,23 @@ export function mount(ctx) {
     return { ox, oy, x1, y1, x2, y2 };
   }
 
-  function draw() {
+  function draw(now = 0) {
     if (signal.aborted) return;
-    if (!paused) {
-      for (let s = 0; s < SUBSTEPS; s++) {
-        state = rk4Step(state, DT);
+    const dt = lastNow && now ? Math.min(0.05, (now - lastNow) / 1000) : 0;
+    if (now) lastNow = now;
+    if (!paused && dt > 0) {
+      simAcc += dt * TIME_SCALE;
+      while (simAcc >= FIXED_DT) {
+        state = rk4Step(state, FIXED_DT);
+        simAcc -= FIXED_DT;
       }
-      const p = positions();
-      trail.push({ nx: p.x2 / size, ny: p.y2 / size });
-      if (trail.length > MAX_TRAIL) trail.shift();
+      trailAcc += dt;
+      if (trailAcc >= TRAIL_INTERVAL || trail.length === 0) {
+        trailAcc = 0;
+        const p = positions();
+        trail.push({ nx: p.x2 / size, ny: p.y2 / size });
+        if (trail.length > 320) trail.shift();
+      }
     }
 
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -173,15 +243,22 @@ export function mount(ctx) {
   }
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    size = Math.max(200, Math.floor(r.width));
+    const stageEl = canvas.parentElement;
+    if (isTiled && stageEl) {
+      size = Math.max(120, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+    } else {
+      const r = canvas.getBoundingClientRect();
+      size = Math.max(200, Math.floor(r.width));
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  ro.observe(isTiled ? canvas.parentElement : canvas);
   onCleanup(() => {
     ro.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
@@ -193,6 +270,26 @@ export function mount(ctx) {
     paused = !paused;
     pauseBtn.textContent = paused ? "play" : "pause";
   }, { signal });
+
+  if (isTiled) {
+    mountTopicDesk(ctx, {
+      slug: "pendulum",
+      tagline: PEND_TAGLINE,
+      fkeys: PEND_FKEYS,
+      help: PEND_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "rk4.js  ..",
+      onAction(act, { flash }) {
+        if (act === "launch") { relaunch(); flash("relaunched", "orange"); }
+        else if (act === "pause") { pauseBtn.click(); flash(paused ? "paused" : "running", "yellow"); }
+      },
+      commands: {
+        launch(_a, { flash }) { relaunch(); flash("relaunched", "orange"); },
+        reset(_a, { flash }) { relaunch(); flash("relaunched", "orange"); },
+        pause(_a, { flash }) { pauseBtn.click(); flash(paused ? "paused" : "running", "yellow"); },
+      },
+    });
+  }
 
   relaunch();
   resize();

@@ -91,18 +91,17 @@
 .topic-cube button.toggle { color: var(--purple); }
 .topic-cube .main-actions button { padding: 8px 14px; }
 .topic-cube button.primary {
-  color: var(--bg);
-  background: var(--green);
-  border-color: var(--green);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--green) 40%, transparent);
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
 }
 .topic-cube button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 .topic-cube #btn-solve.primary {
-  background: var(--orange);
-  border-color: var(--orange);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--orange) 40%, transparent);
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
 }
-.topic-cube #btn-solve.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-cube #btn-solve.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 .topic-cube .main-actions { margin-top: 10px; }
 .topic-cube .main-actions #btn-reset { margin-left: auto; }
 .topic-cube .moves button { padding: 6px 0; }
@@ -132,7 +131,108 @@
 
 .topic-cube footer { text-align: center; margin: 16px 0 8px; }
 
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-cube .cube-tiled {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.desk-slot.topic-cube #cube-panel {
+  display: flex;
+}
+.desk-slot.topic-cube .cube-col {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--fs) * 0.95);
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+.desk-slot.topic-cube .tui-stage {
+  position: relative;
+  display: block;
+}
+.desk-slot.topic-cube .tui-stage canvas,
+.desk-slot.topic-cube #hist {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto !important;
+  display: block;
+}
+.desk-slot.topic-cube #cube {
+  cursor: grab;
+  touch-action: none;
+}
+.desk-slot.topic-cube #cube:active {
+  cursor: grabbing;
+}
+.desk-slot.topic-cube #stickers,
+.desk-slot.topic-cube #graph {
+  cursor: pointer;
+}
+.desk-slot.topic-cube .cube-moves {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin-top: calc(var(--fs) * 0.22);
+}
+.desk-slot.topic-cube .cube-moves button {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  font-size: var(--fs);
+  line-height: 1.05;
+  padding: 1px 0;
+  color: var(--cyan);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.desk-slot.topic-cube .cube-moves button:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.desk-slot.topic-cube .cube-legend {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.desk-slot.topic-cube .cube-legend .g { color: var(--green); }
+.desk-slot.topic-cube .cube-legend .y { color: var(--yellow); }
+.desk-slot.topic-cube .cube-legend .r { color: var(--red); }
+.desk-slot.topic-cube .cube-tab-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.desk-slot.topic-cube .cube-tab-pane[hidden] {
+  display: none !important;
+}
+.desk-slot.topic-cube #log {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  font-size: var(--fs);
+  line-height: 1.25;
+  white-space: pre-wrap;
+  color: var(--fg);
+  padding: 2px 4px;
+}
+.desk-slot.topic-cube .cube-notes {
+  font-size: var(--fs);
+  line-height: 1.3;
+  padding-right: 6px;
+}
+.desk-slot.topic-cube .cube-notes p { margin: 0 0 8px; }
+.desk-slot.topic-cube .cube-notes b { color: var(--orange); font-weight: normal; }
+.desk-slot.topic-cube .cube-notes a { color: var(--cyan); }
+.desk-slot.topic-cube .cube-notes .dim { color: var(--dim); }
+.desk-slot.topic-cube #status { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.desk-slot.topic-cube #math-status { color: var(--cyan); overflow: hidden; text-overflow: ellipsis; }
+
 @media (min-width: 761px) {
+
   .topic-cube #cube-panel { display: block; }
   .topic-cube #cube-panel .moves { margin-top: 10px; }
   .topic-cube #cube-panel .main-actions #btn-reset { margin-left: 0; }

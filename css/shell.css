@@ -77,6 +77,7 @@ html[data-look="desk"] #retro-keys {
 }
 
 html[data-look="desk"] #win {
+  position: relative;
   width: var(--win-w, 1132px);
   height: var(--win-h, 738px);
   display: flex;
@@ -188,10 +189,318 @@ html[data-look="desk"] #viewport {
   background: var(--c-bg);
 }
 
-html[data-look="desk"] #viewport.is-home {
+html[data-look="desk"] #viewport.is-home,
+html[data-look="desk"] #viewport.is-desk-frame {
   overflow: hidden;
   display: grid;
   place-items: center;
+}
+
+/* ---------- persistent desktop terminal frame ---------- */
+#desk-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs);
+  line-height: 1;
+  white-space: normal;
+  cursor: default;
+  font-variant-ligatures: none;
+  overflow: hidden;
+}
+
+#desk-top,
+#desk-bot,
+#desk-boot,
+#desk-dialog {
+  flex: none;
+  white-space: pre;
+  overflow: hidden;
+}
+
+#screen {
+  white-space: pre;
+}
+
+#desk-top .row,
+#desk-bot .row,
+#desk-boot .row,
+#desk-dialog .row {
+  height: 1em;
+  overflow: hidden;
+}
+
+#desk-top a,
+#desk-bot a {
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+#desk-top a[target]:hover,
+#desk-bot a[target]:hover {
+  text-decoration: underline;
+}
+
+#desk-bot .clk {
+  cursor: pointer;
+}
+
+#desk-bot .clk:hover {
+  filter: brightness(1.25);
+}
+
+#desk-mid {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+#desk-mid-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.desk-slot {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+/* ---------- shared desktop tiled topic chrome ---------- */
+.desk-slot.slot-topic {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  font-size: var(--fs);
+  line-height: 1;
+}
+
+.desk-slot.slot-topic .topic-desk-shell {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.desk-slot.slot-topic .topic-prompt-line {
+  flex: none;
+  height: var(--fs);
+  line-height: var(--fs);
+  font-size: var(--fs);
+  padding: 0 var(--cw);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.desk-slot.slot-topic .topic-tiled {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: calc(var(--cw) * 1.2);
+  padding: calc(var(--fs) * 0.7) var(--cw) calc(var(--fs) * 0.35);
+  overflow: hidden;
+  white-space: normal;
+}
+
+.desk-slot.slot-topic .tui-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: calc(var(--fs) * 0.72) calc(var(--cw) * 0.9) calc(var(--fs) * 0.25);
+  overflow: visible;
+}
+
+.desk-slot.slot-topic .tui-panel-head {
+  position: absolute;
+  top: calc(-0.55 * var(--fs));
+  left: calc(var(--cw) * 0.8);
+  right: calc(var(--cw) * 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: var(--fs);
+  line-height: 1;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.desk-slot.slot-topic .tui-panel-head .title-box,
+.desk-slot.slot-topic .tui-panel-head .hint-box,
+.desk-slot.slot-topic .tui-panel-head .tabs {
+  pointer-events: auto;
+  background: var(--bg);
+  padding: 0 2px;
+  white-space: nowrap;
+}
+
+.desk-slot.slot-topic .title-box {
+  color: var(--cyan);
+}
+.desk-slot.slot-topic .title-box::before {
+  content: "┤ ";
+  color: var(--line);
+}
+.desk-slot.slot-topic .title-box::after {
+  content: " ├";
+  color: var(--line);
+}
+
+.desk-slot.slot-topic .hint-box {
+  color: var(--dim);
+}
+.desk-slot.slot-topic .hint-box::before {
+  content: "┤ ";
+  color: var(--line);
+}
+.desk-slot.slot-topic .hint-box::after {
+  content: " ├";
+  color: var(--line);
+}
+
+.desk-slot.slot-topic .tui-panel-head .tabs {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.desk-slot.slot-topic .tui-panel-head .tab {
+  font-family: inherit;
+  font-size: var(--fs);
+  padding: 0 5px;
+  line-height: 1;
+  color: var(--dim);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.desk-slot.slot-topic .tui-panel-head .tab.on {
+  color: var(--bg);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.desk-slot.slot-topic .tui-stage {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  position: relative;
+}
+
+.desk-slot.slot-topic .tui-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-dim) var(--c-bg);
+}
+
+.desk-slot.slot-topic .tui-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.desk-slot.slot-topic .tui-scroll::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+.desk-slot.slot-topic .tui-scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+.desk-slot.slot-topic .tui-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: calc(var(--fs) * 0.25);
+  align-items: center;
+}
+
+.desk-slot.slot-topic .tui-actions button,
+.desk-slot.slot-topic .tui-btn {
+  font-family: inherit;
+  font-size: var(--fs);
+  line-height: 1.1;
+  padding: 1px 6px;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.desk-slot.slot-topic .tui-actions button:hover,
+.desk-slot.slot-topic .tui-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.desk-slot.slot-topic .tui-actions button.primary,
+.desk-slot.slot-topic .tui-btn.primary {
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
+}
+
+.desk-slot.slot-topic .tui-actions button.primary:hover,
+.desk-slot.slot-topic .tui-btn.primary:hover {
+  color: var(--c-bg);
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+}
+
+.desk-slot.slot-topic .tui-actions button.toggle,
+.desk-slot.slot-topic .tui-btn.toggle {
+  color: var(--purple);
+}
+
+.desk-slot.slot-topic .tui-actions button.push-right {
+  margin-left: auto;
+}
+
+.desk-slot.slot-topic .tui-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: calc(var(--fs) * 0.16);
+  font-size: var(--fs);
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--dim);
+}
+
+.desk-slot.overlap-first-row .slot-first-row {
+  visibility: hidden;
+}
+
+#desk-dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  cursor: pointer;
+}
+
+#desk-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--c-bg);
 }
 
 html[data-look="desk"] #viewport.is-topic {
@@ -396,23 +705,34 @@ html[data-look="scroll"] #viewport {
   to { color: transparent; }
 }
 
-/* CRT scanlines & power off (desktop home only) */
-.crt-on #viewport.is-home #screen span,
-.crt-on #viewport.is-home #screen a {
+/* CRT scanlines, vignette & phosphor glow (all desktop pages) */
+html.crt-on[data-look="desk"] #viewport {
+  text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 38%, transparent);
+}
+
+html.crt-on[data-look="desk"] #desk-stage span,
+html.crt-on[data-look="desk"] #desk-stage a,
+html.crt-on[data-look="desk"] #viewport.is-home #screen span,
+html.crt-on[data-look="desk"] #viewport.is-home #screen a {
   text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 45%, transparent);
 }
 
-.crt-on #viewport.is-home::after {
+html.crt-on[data-look="desk"] #win::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 26px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
   pointer-events: none;
   background:
     repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.2) 2px 3px),
     radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.35) 100%);
 }
 
-#viewport.off #stage {
+#viewport.off > * {
+  pointer-events: none;
   animation: crt-off 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 

@@ -86,12 +86,14 @@ const router = createRouter({
     root.dataset.route = route.kind;
     document.title = isHome ? "Y-Labz." : `${route.page.title} — Y-Labz.`;
 
-    // Desktop titlebar
-    wintitle.textContent = isHome ? "y-labz — guest@tty1 — 110×34" : `y-labz — /${route.slug}/`;
-    closebox.title = isHome ? "Power off" : "Back to y-labz";
-    closebox.setAttribute("aria-label", closebox.title);
-    zoombox.hidden = !isHome;
-    themebox.hidden = isHome;
+    // Desktop titlebar (consistent Power off + Full screen on all desktop pages)
+    wintitle.textContent = isHome
+      ? "y-labz — guest@tty1 — 110×34"
+      : `y-labz — guest@tty1:/${route.slug} — 110×34`;
+    closebox.title = "Power off";
+    closebox.setAttribute("aria-label", "Power off");
+    zoombox.hidden = false;
+    themebox.hidden = true;
 
     // Mobile scroll chrome
     clearInterval(cmdTimer);
@@ -134,15 +136,34 @@ retroKeys.addEventListener("click", e => {
 
 closebox.addEventListener("click", e => {
   e.currentTarget.blur();
-  const cur = router.current();
-  if (cur && cur.kind === "topic") {
-    router.navigate("");
-  } else if (viewport.classList.contains("off")) {
-    shellState.reboot?.();
+  if (viewport.classList.contains("off")) {
+    if (shellState.reboot) shellState.reboot();
+    else viewport.classList.remove("off");
+  } else if (shellState.powerOff) {
+    shellState.powerOff();
   } else {
-    shellState.powerOff?.();
+    viewport.classList.add("off");
   }
 });
+
+// Wake up powered-off topic pages on any click or keypress without leaking input
+document.addEventListener("keydown", e => {
+  if (!viewport.classList.contains("off")) return;
+  const cur = router.current();
+  if (!cur || cur.kind !== "topic") return;
+  e.preventDefault();
+  e.stopPropagation();
+  viewport.classList.remove("off");
+}, true);
+
+viewport.addEventListener("click", e => {
+  if (!viewport.classList.contains("off")) return;
+  const cur = router.current();
+  if (!cur || cur.kind !== "topic") return;
+  e.preventDefault();
+  e.stopPropagation();
+  viewport.classList.remove("off");
+}, true);
 
 zoombox.addEventListener("click", e => {
   e.currentTarget.blur();

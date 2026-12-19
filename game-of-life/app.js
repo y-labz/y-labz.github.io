@@ -1,40 +1,108 @@
 // Conway's Game of Life: SPA topic module.
 // 128x128 toroidal grid with clickable cells and live ASCII census bar.
 //-----------------------------------------------------
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
+
 export const style = new URL("./style.css", import.meta.url).href;
+
+const GOL_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Random", "random"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Step", "step"],
+  ["F8", "Pause", "pause"],
+  ["F10", "Home", "home"],
+];
+
+const GOL_TAGLINE = "128×128 toroidal universe · click or drag to seed life";
+
+const GOL_HELP = [
+  [["USAGE", "green"]],
+  [["  click / drag    ", "yellow"], ["paint live cells onto the grid", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Random      ", "cyan"], ["seed random universe", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Step        ", "cyan"], ["advance one generation", "fg"]],
+  [["  F8  Pause       ", "cyan"], ["pause / resume simulation", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  random  clear   ", "cyan"], ["seed or clear universe", "fg"]],
+  [["  step    pause   ", "cyan"], ["single step / pause toggle", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const GRID = 128;
 const TOTAL = GRID * GRID;
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <h1>Game of Life</h1>
-      <p class="tagline">128×128 toroidal universe · click or drag to seed life</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// universe <span class="dim" id="gol-state">running</span></h2>
-        <div class="stage">
-          <canvas id="life" aria-label="128 by 128 Conway Game of Life grid"></canvas>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled gol-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">universe</span>
+              <span class="hint-box" id="gol-state">running</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="life" aria-label="128 by 128 Conway Game of Life grid"></canvas>
+            </div>
+            <div class="tui-actions">
+              <button id="btn-rand" class="primary">random</button>
+              <button id="btn-clear">clear</button>
+              <button id="btn-step">step</button>
+              <button id="btn-pause" class="toggle push-right">pause</button>
+            </div>
+          </section>
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">census</span>
+            </div>
+            <div id="census-bar"></div>
+            <div id="log" class="tui-scroll"></div>
+          </section>
         </div>
-        <div class="actions">
-          <button id="btn-rand" class="primary">randomize</button>
-          <button id="btn-clear">clear</button>
-          <button id="btn-step">step</button>
-          <button id="btn-pause" class="toggle">pause</button>
-        </div>
-      </section>
-      <section class="panel log-panel">
-        <h2>// census</h2>
-        <div id="census-bar"></div>
-        <div id="log"></div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>Game of Life</h1>
+        <p class="tagline">128×128 toroidal universe · click or drag to seed life</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// universe <span class="dim" id="gol-state">running</span></h2>
+          <div class="stage">
+            <canvas id="life" aria-label="128 by 128 Conway Game of Life grid"></canvas>
+          </div>
+          <div class="actions">
+            <button id="btn-rand" class="primary">randomize</button>
+            <button id="btn-clear">clear</button>
+            <button id="btn-step">step</button>
+            <button id="btn-pause" class="toggle">pause</button>
+          </div>
+        </section>
+        <section class="panel log-panel">
+          <h2>// census</h2>
+          <div id="census-bar"></div>
+          <div id="log"></div>
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#life");
   const ctx2d = canvas.getContext("2d");
@@ -149,15 +217,24 @@ export function mount(ctx) {
   }
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    const size = Math.max(128, Math.floor(r.width));
-    canvas.width = size;
-    canvas.height = size;
+    const stageEl = canvas.parentElement;
+    if (isTiled && stageEl) {
+      const size = Math.max(128, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+      canvas.width = size;
+      canvas.height = size;
+    } else {
+      const r = canvas.getBoundingClientRect();
+      const size = Math.max(128, Math.floor(r.width));
+      canvas.width = size;
+      canvas.height = size;
+    }
     render();
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  ro.observe(isTiled ? canvas.parentElement : canvas);
   onCleanup(() => {
     ro.disconnect();
     clearTimeout(timerId);
@@ -217,6 +294,28 @@ export function mount(ctx) {
     pauseBtn.textContent = paused ? "play" : "pause";
     stateEl.textContent = paused ? "paused" : "running";
   }, { signal });
+
+  if (isTiled) {
+    mountTopicDesk(ctx, {
+      slug: "game-of-life",
+      tagline: GOL_TAGLINE,
+      fkeys: GOL_FKEYS,
+      help: GOL_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "life.grid  census.log  ..",
+      onAction(act, { flash }) {
+        if (act === "random") { el.querySelector("#btn-rand").click(); flash("seeded 14%", "green"); }
+        else if (act === "step") { el.querySelector("#btn-step").click(); flash("gen " + gen, "cyan"); }
+        else if (act === "pause") { pauseBtn.click(); flash(paused ? "paused" : "running", "yellow"); }
+      },
+      commands: {
+        random(_a, { flash }) { el.querySelector("#btn-rand").click(); flash("seeded 14%", "green"); },
+        clear(_a, { flash }) { el.querySelector("#btn-clear").click(); flash("grid cleared", "cyan"); },
+        step(_a, { flash }) { el.querySelector("#btn-step").click(); flash("gen " + gen, "cyan"); },
+        pause(_a, { flash }) { pauseBtn.click(); flash(paused ? "paused" : "running", "yellow"); },
+      },
+    });
+  }
 
   syncColors();
   onTheme(syncColors);

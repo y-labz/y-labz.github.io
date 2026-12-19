@@ -70,9 +70,9 @@
 }
 .topic-game-of-life button:hover { border-color: var(--cyan); color: var(--cyan); }
 .topic-game-of-life button.primary {
-  color: var(--bg);
-  background: var(--green);
-  border-color: var(--green);
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
 }
 .topic-game-of-life button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
 .topic-game-of-life button.toggle { color: var(--purple); margin-left: auto; }
@@ -105,4 +105,32 @@
 @media (max-width: 760px) {
   .topic-game-of-life main { grid-template-columns: minmax(0, 1fr); }
   .topic-game-of-life #log { height: 180px; }
+}
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-game-of-life .gol-tiled {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.desk-slot.topic-game-of-life canvas {
+  border: 0;
+  width: auto;
+  height: auto;
+}
+.desk-slot.topic-game-of-life #census-bar {
+  flex: none;
+  font-size: var(--fs);
+  line-height: 1.15;
+  padding: 2px 4px;
+  margin-bottom: calc(var(--fs) * 0.25);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-slot.topic-game-of-life #log {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  padding: 2px 4px;
+  font-size: var(--fs);
+  line-height: 1.25;
 }

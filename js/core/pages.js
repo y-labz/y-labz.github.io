@@ -25,7 +25,7 @@ export const pages = [
     desc: "Double Pendulum Simulation with Sunset Inferno Theme" },
   { path: "reader-demo", tag: "text", date: "2025-06-07", title: "A Chinese Reader Demo",
     desc: "An elegant framework for rendering Chinese text the way it should be" },
-  { path: "about", tag: "info", date: "2025-06-15", img: "icon/preview.jpg", title: "About this lab:",
+  { path: "about", tag: "info", date: "2025-06-15", img: "icon/preview.jpg", title: "About this lab",
     desc: "Math, Coding & Magic | Warm-up sessions | Playground" },
 ];
 

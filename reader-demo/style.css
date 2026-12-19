@@ -103,3 +103,20 @@
     padding: 18px 14px;
   }
 }
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-reader-demo .reader-tiled {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-slot.topic-reader-demo .paper {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border: 1px solid var(--line);
+  box-shadow: none;
+  padding: calc(var(--fs) * 0.8) calc(var(--cw) * 1.8);
+}
+.desk-slot.topic-reader-demo .page {
+  font-size: max(16px, calc(var(--fs) * 1.15));
+  line-height: 1.75;
+}

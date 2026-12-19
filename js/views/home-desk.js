@@ -1,26 +1,36 @@
-// Desktop homepage view: a 110x34 character-grid CRT terminal mounted
-// inside the persistent shell window (#viewport).
+// Desktop homepage view: middle 26 rows (rows 6..31) of the persistent
+// 110x34 character-grid CRT terminal frame.
 //-----------------------------------------------------
 import { pages } from "../core/pages.js";
 import { getQuote } from "../core/quotes.js";
-import { KOFI, TAG_COLORS, BANNER, BANNER_COLORS, THEME_NAMES, THEMES } from "../core/retro.js";
+import { DESK_COLS, MID_ROWS, promptSegs } from "../core/desk-frame.js";
+import { KOFI, TAG_COLORS, THEME_NAMES, THEMES } from "../core/retro.js";
 
-const COLS = 110;
-const ROWS = 34;
-const LIST = { x: 1, y: 7, w: 68, h: 19 };
-const VIEW = { x: 70, y: 7, w: 39, h: 19 };
-const IMG = { x: 72, y: 8, cols: 35, rows: 9 };
-const MSG_Y = 27;
-const INPUT_Y = 31;
+const COLS = DESK_COLS;
+const ROWS = MID_ROWS; // 26 local rows representing screen rows 6..31
+const LS_Y = 0;
+const LIST = { x: 1, y: 2, w: 68, h: 18 };
+const VIEW = { x: 70, y: 2, w: 39, h: 18 };
+const IMG = { x: 72, y: 3, cols: 35, rows: 9 };
+const MSG_Y = 21;
+const INPUT_Y = 25;
 const LIST_ROWS = LIST.h - 3;
 
 const USER = "guest";
-const HOST = "y-labz";
 const LS_COMMAND = "ls -l /topics";
 
 const FKEYS = [
-  ["F1", "Help", "help"], ["F2", "Theme", "theme"], ["F3", "Lucky", "lucky"], ["F4", "CRT", "crt"],
-  ["F7", "Coffee", "coffee"], ["F8", "About", "about"], ["F10", "Reboot", "reboot"],
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Lucky", "lucky"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Coffee", "coffee"],
+  ["F8", "About", "about"],
+  ["F10", "Reboot", "reboot"],
+];
+
+const HOME_HINT = [
+  ["↑↓ select    ENTER open    TAB complete    type 'help' to see the commands", "dim"],
 ];
 
 const HELP = [
@@ -33,6 +43,7 @@ const HELP = [
   [["COMMANDS", "green"]],
   [["  open <name|nr>  ", "cyan"], ["open a topic (cd works too)", "fg"]],
   [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
   [["  crt             ", "cyan"], ["scanlines and glow on / off", "fg"]],
   [["  lucky           ", "cyan"], ["open a random topic", "fg"]],
   [["  quote           ", "cyan"], ["another fortune", "fg"]],
@@ -61,19 +72,30 @@ function escapeHtml(s) {
 }
 
 export function mount(ctx) {
-  const { el: viewport, retro, navigate, signal, onCleanup, onTheme, shellState } = ctx;
-  const root = document.documentElement;
+  const {
+    el: slot,
+    viewport,
+    retro,
+    navigate,
+    signal,
+    onCleanup,
+    onTheme,
+    onBeforeLeave,
+    shellState,
+    deskFrame,
+    animateBottom,
+  } = ctx;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  viewport.innerHTML = `
+  slot.innerHTML = `
     <div id="stage" class="home-desk">
       <div id="screen" aria-hidden="true"></div>
       <canvas id="pic" aria-hidden="true"></canvas>
     </div>
   `;
 
-  const screenEl = viewport.querySelector("#screen");
-  const pic = viewport.querySelector("#pic");
+  const screenEl = slot.querySelector("#screen");
+  const pic = slot.querySelector("#pic");
 
   const state = {
     mode: "boot",      // boot | main | off
@@ -82,22 +104,47 @@ export function mount(ctx) {
     revealed: 0,
     typed: 0,
     input: "",
+    hideCursor: false,
     msg: [],
-    dialog: false,
     bootLines: [],
   };
 
-  let fs = 20;
-  let cw = 10;
+  let fs = deskFrame.fs;
+  let cw = deskFrame.cw;
   let buf = [];
   const rowEls = [];
   const rowCache = [];
   const images = {};
   const activeTimers = new Set();
+  let pendingUserCommand = "";
+  let typingAway = false;
+
+  const syncBottom = (animate = false) => {
+    deskFrame.setBottom({
+      hintSegs: HOME_HINT,
+      fkeys: FKEYS,
+      onAction: act => {
+        if (state.mode === "off") { boot(true); return; }
+        if (state.mode === "boot") { skip = true; return; }
+        runAction(act);
+      },
+      animate,
+    });
+  };
+
+  const unsubResize = deskFrame.onResize(metrics => {
+    if (signal.aborted) return;
+    fs = metrics.fs;
+    cw = metrics.cw;
+    sizeScreen();
+    draw();
+    paintPreview();
+  });
 
   onCleanup(() => {
     for (const id of activeTimers) clearTimeout(id);
     activeTimers.clear();
+    unsubResize();
     if (shellState.powerOff === powerOff) shellState.powerOff = null;
     if (shellState.reboot === rebootFromOff) shellState.reboot = null;
   });
@@ -109,6 +156,11 @@ export function mount(ctx) {
     if (state.sel >= state.top + LIST_ROWS) state.top = state.sel - LIST_ROWS + 1;
     shellState.homeSel = state.sel;
     shellState.homeTop = state.top;
+  }
+
+  function sizeScreen() {
+    screenEl.style.width = COLS * cw + "px";
+    screenEl.style.height = ROWS * fs + "px";
   }
 
   // ---------- character buffer ----------
@@ -187,53 +239,9 @@ export function mount(ctx) {
   }
 
   // ---------- drawing ----------
-  function drawTopBar() {
-    put(0, 0, " ".repeat(COLS), "barfg", "bar");
-    putSegs(1, 0, [
-      ["▓▒░ ", "green", "bar"], ["Y-LABZ OS 2.6", "barfg", "bar"], [" ░▒▓", "green", "bar"],
-      ["  │  ", "dim", "bar"], [USER + "@tty1", "barfg", "bar"],
-      ["  │  ", "dim", "bar"], [pages.length + " topics", "barfg", "bar"],
-      ["  │  ", "dim", "bar"], [retro.label(), "barfg", "bar"],
-    ]);
-    const now = new Date();
-    const date = now.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
-    const time = now.toLocaleTimeString("en-GB", { hour12: false });
-    const clock = date.replace(",", "") + "  " + time + " ";
-    put(COLS - clock.length, 0, clock, "barfg", "bar");
-  }
-
-  function drawBanner() {
-    BANNER.forEach((line, r) => {
-      [...line].forEach((ch, x) => {
-        let fg = "dim";
-        if (ch !== "░" && ch !== "▒") {
-          for (const [from, color] of BANNER_COLORS) if (x >= from) fg = color;
-        }
-        put(2 + x, 2 + r, ch, fg);
-      });
-    });
-    putSegs(31, 2, [["Y-LABZ", "orange"], ["  math, code & magic", "fg"]]);
-    put(31, 3, "warm-up sessions | playground", "dim");
-    let x = 31;
-    for (const color of ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "fg"]) {
-      x = put(x, 4, "███", color);
-    }
-
-    const kofi = { href: KOFI };
-    const line1 = "enjoying the lab?";
-    const line2 = "buy me a coffee:";
-    const site = "ko-fi.com/ylabz";
-    putSegs(COLS - 2 - line1.length - 2, 2, [["♥ ", "red"], [line1, "fg"]], kofi);
-    putSegs(COLS - 2 - line2.length - 1 - site.length, 3, [[line2 + " ", "dim"], [site, "cyan"]], kofi);
-  }
-
-  function promptSegs() {
-    return [[USER, "green"], ["@", "dim"], [HOST, "cyan"], [":", "dim"], ["~", "blue"], ["$ ", "fg"]];
-  }
-
   function drawListing() {
-    const x = putSegs(1, 6, promptSegs());
-    put(x, 6, LS_COMMAND.slice(0, state.typed), "fg");
+    const x = putSegs(1, LS_Y, promptSegs("~"));
+    put(x, LS_Y, LS_COMMAND.slice(0, state.typed), "fg");
 
     const n = pages.length;
     box(LIST, "frame", "TOPICS", "green");
@@ -291,62 +299,32 @@ export function mount(ctx) {
   }
 
   function drawInput() {
-    const x = putSegs(1, INPUT_Y, promptSegs());
+    const x = putSegs(1, INPUT_Y, promptSegs("~"));
     const end = put(x, INPUT_Y, state.input, "fg");
-    put(end, INPUT_Y, "█", "cursor");
-    put(2, INPUT_Y + 1, "↑↓ select    ENTER open    TAB complete    type 'help' to see the commands", "dim");
-  }
-
-  function drawKeys() {
-    const y = ROWS - 1;
-    put(0, y, " ".repeat(COLS), "fg", "");
-    const width = Math.floor(COLS / FKEYS.length);
-    FKEYS.forEach(([key, label, act], i) => {
-      const x = i * width;
-      const link = { act };
-      put(x, y, key.padStart(3), "fg", "", link);
-      const last = i === FKEYS.length - 1;
-      put(x + 3, y, (" " + label).padEnd((last ? COLS - x : width) - 3), "barfg", "bar", link);
-    });
-  }
-
-  function drawDialog() {
-    const w = 62;
-    const h = HELP.length + 4;
-    const b = { x: Math.floor((COLS - w) / 2), y: Math.floor((ROWS - h) / 2), w, h };
-    for (let y = b.y + 1; y <= b.y + b.h; y++) {
-      for (let x = b.x + 2; x < b.x + b.w + 2; x++) {
-        if (y < ROWS && x < COLS) {
-          const c = buf[y][x];
-          c.fg = "dim"; c.bg = "shadow"; c.href = ""; c.act = ""; c.idx = -1;
-        }
-      }
-    }
-    box(b, "orange", "HELP", "orange", true);
-    HELP.forEach((segs, i) => putSegs(b.x + 3, b.y + 2 + i, segs));
-    const close = " press any key ";
-    put(b.x + b.w - close.length - 2, b.y + b.h - 1, close, "orange");
+    if (!state.hideCursor) put(end, INPUT_Y, "█", "cursor");
   }
 
   function draw() {
     cls();
     if (state.mode === "boot") {
-      state.bootLines.forEach((segs, i) => putSegs(2, 1 + i, segs));
-    } else if (state.mode === "main") {
-      drawTopBar();
-      drawBanner();
+      deskFrame.setBootLines(state.bootLines);
+      return;
+    }
+    deskFrame.clearBoot();
+    if (state.mode === "main") {
       drawListing();
       drawPreview();
       drawMessages();
       drawInput();
-      drawKeys();
-      if (state.dialog) drawDialog();
     }
     render();
   }
 
   function paintPreview() {
-    if (state.mode !== "main" || state.dialog) { pic.style.display = "none"; return; }
+    if (state.mode !== "main" || deskFrame.isDialogOpen()) {
+      pic.style.display = "none";
+      return;
+    }
     const p = pages[state.sel];
     const src = p.img || p.path + "/preview.jpg";
     let im = images[src];
@@ -386,30 +364,6 @@ export function mount(ctx) {
     }
   }
 
-  function fit() {
-    const desk = retro.fitDesk();
-    const size = desk ? desk.fs : 20;
-    const maxScreenW = (desk ? desk.winW : window.innerWidth - 48) - 32;
-    const measure = s => {
-      root.style.setProperty("--fs", s + "px");
-      const probe = document.createElement("span");
-      probe.textContent = "M".repeat(20);
-      probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
-      screenEl.appendChild(probe);
-      const w = probe.getBoundingClientRect().width / 20 || s / 2;
-      probe.remove();
-      return w;
-    };
-    fs = size;
-    cw = measure(fs);
-    while (fs > 10 && Math.floor(COLS * cw) > maxScreenW) {
-      fs -= 2;
-      cw = measure(fs);
-    }
-    screenEl.style.width = COLS * cw + "px";
-    screenEl.style.height = ROWS * fs + "px";
-  }
-
   function select(i) {
     setSel(i);
     draw();
@@ -442,8 +396,18 @@ export function mount(ctx) {
     return starts.length === 1 ? starts[0] : -1;
   }
 
+  function showHelp() {
+    pic.style.display = "none";
+    deskFrame.showDialog("HELP", HELP, () => {
+      if (!signal.aborted && state.mode === "main") {
+        draw();
+        paintPreview();
+      }
+    });
+  }
+
   const COMMANDS = {
-    help() { state.dialog = true; },
+    help() { showHelp(); },
     ls() { say(pages.map(p => p.path + "/").join("  "), "cyan"); },
     open(args) {
       if (!args.length) return say("open what? try 'open " + pages[state.sel].path + "' or a number", "red");
@@ -451,14 +415,23 @@ export function mount(ctx) {
       if (i < 0) return say("open: " + args[0] + ": no such topic", "red");
       setSel(i);
       say("launching /" + pages[i].path + "/ ...", "green");
-      navigate(pages[i].path);
+      navigate(pages[i].path, pendingUserCommand ? { entryCommand: pendingUserCommand } : {});
     },
     theme(args) {
       let name = args[0];
       if (!name) name = THEME_NAMES[(THEME_NAMES.indexOf(retro.theme) + 1) % THEME_NAMES.length];
-      if (!THEMES[name]) return say("theme: pick one of " + THEME_NAMES.join(", "), "red");
+      if (!THEMES[name]) return say("theme: " + THEME_NAMES.join(" | "), "red");
       retro.applyTheme(name);
-      say("theme: " + retro.label(), "green");
+      say("theme: " + retro.theme, "green");
+    },
+    font(args) {
+      if (!args.length) {
+        const mode = retro.fontSize === null ? "auto" : "custom";
+        return say(`font: ${fs}px (${mode}) — try 'font 14', 'font 18', 'font +', 'font -', 'font auto'`, "cyan");
+      }
+      const res = retro.setFontSize(args[0]);
+      if (!res.ok) return say("font: use 10-32, +, -, or auto", "red");
+      say(`font size: ${res.fs}px${res.mode === "auto" ? " (auto)" : ""}`, "green");
     },
     crt() {
       retro.applyCrt(!retro.crt);
@@ -494,11 +467,11 @@ export function mount(ctx) {
   const ALIASES = {
     "?": "help", man: "help", dir: "ls", ll: "ls", cd: "open", cat: "open", run: "open",
     random: "lucky", fortune: "quote", cls: "clear", poweroff: "off", shutdown: "off", halt: "off",
-    restart: "reboot", themes: "theme", hi: "hello", vi: "vim",
+    restart: "reboot", themes: "theme", fontsize: "font", fs: "font", hi: "hello", vi: "vim",
     kofi: "coffee", "ko-fi": "coffee", donate: "coffee", tip: "coffee", tea: "coffee", beer: "coffee",
   };
   const VISIBLE_COMMANDS = [
-    "help", "ls", "open", "theme", "crt", "lucky", "quote", "coffee", "about", "reboot", "off", "clear",
+    "help", "ls", "open", "theme", "font", "crt", "lucky", "quote", "coffee", "about", "reboot", "off", "clear",
   ];
 
   function exec(line) {
@@ -532,7 +505,7 @@ export function mount(ctx) {
     if (!hits.length) return;
     if (hits.length === 1) {
       words[words.length - 1] = hits[0];
-      state.input = words.join(" ") + (words.length === 1 && (hits[0] === "open" || hits[0] === "theme") ? " " : "");
+      state.input = words.join(" ") + (words.length === 1 && (hits[0] === "open" || hits[0] === "theme" || hits[0] === "font") ? " " : "");
       return;
     }
     let common = hits[0];
@@ -554,12 +527,12 @@ export function mount(ctx) {
     }
   }
 
-  // ---------- boot & power ----------
+  // ---------- timing helper ----------
   let bootId = 0;
   let skip = false;
 
-  function nap(ms) {
-    if (skip || signal.aborted) return Promise.resolve();
+  function nap(ms, forceRun = false) {
+    if ((!forceRun && skip) || signal.aborted) return Promise.resolve();
     return new Promise(resolve => {
       const id = setTimeout(() => {
         activeTimers.delete(id);
@@ -569,22 +542,64 @@ export function mount(ctx) {
     });
   }
 
+  // Auto-type `cd <slug>` before the middle roll-up starts when leaving home -> any topic
+  onBeforeLeave(async (targetRoute, opts) => {
+    if (!targetRoute || targetRoute.kind !== "topic" || state.mode !== "main") return;
+    const typed = opts.entryCommand || "";
+    typingAway = true;
+
+    if (typed) {
+      state.input = typed;
+      state.hideCursor = true;
+      draw();
+      return;
+    }
+
+    const cmd = "cd " + targetRoute.slug;
+    opts.entryCommand = cmd;
+    if (reducedMotion) {
+      state.input = cmd;
+      state.hideCursor = true;
+      draw();
+      return;
+    }
+
+    state.input = "";
+    state.hideCursor = false;
+    draw();
+    for (let k = 1; k <= cmd.length; k++) {
+      if (signal.aborted) return;
+      state.input = cmd.slice(0, k);
+      draw();
+      await nap(30, true);
+    }
+    state.hideCursor = true;
+    draw();
+    await nap(70, true);
+  });
+
+  // ---------- boot & power ----------
   async function boot(full) {
     const id = ++bootId;
     viewport.classList.remove("off");
+    deskFrame.hideDialog();
     skip = !full || reducedMotion;
     state.mode = "boot";
-    state.dialog = false;
     state.input = "";
+    state.hideCursor = false;
     state.bootLines = [];
     state.revealed = 0;
     state.typed = 0;
+    typingAway = false;
+    pendingUserCommand = "";
 
     if (skip) {
       state.mode = "main";
       state.typed = LS_COMMAND.length;
       state.revealed = pages.length;
       if (!state.msg.length) sayQuote();
+      deskFrame.clearBoot();
+      syncBottom(animateBottom);
       draw();
       paintPreview();
       shellState.booted = true;
@@ -592,7 +607,7 @@ export function mount(ctx) {
       return;
     }
 
-    paintPreview();
+    pic.style.display = "none";
     const say1 = async (segs, ms) => {
       if (signal.aborted || id !== bootId) return false;
       state.bootLines.push(segs);
@@ -615,12 +630,14 @@ export function mount(ctx) {
     }
     mem.push([" OK", "green"]);
     if (!await say1([["DISK  ", "cyan"], ["/topics, " + pages.length + " entries", "fg"], [" OK", "green"]], 160)) return;
-    if (!await say1([["TTY   ", "cyan"], [COLS + "x" + ROWS + ", 8 colours", "fg"], [" OK", "green"]], 160)) return;
+    if (!await say1([["TTY   ", "cyan"], [COLS + "x34, 8 colours", "fg"], [" OK", "green"]], 160)) return;
     if (!await say1([], 60)) return;
     if (!await say1([["starting shell ...", "yellow"]], 320)) return;
 
     state.mode = "main";
     if (!state.msg.length) sayQuote();
+    deskFrame.clearBoot();
+    syncBottom(false);
     draw();
     paintPreview();
     await nap(250);
@@ -644,7 +661,7 @@ export function mount(ctx) {
   function powerOff() {
     bootId++;
     state.mode = "off";
-    state.dialog = false;
+    deskFrame.hideDialog();
     pic.style.display = "none";
     viewport.classList.add("off");
   }
@@ -659,14 +676,13 @@ export function mount(ctx) {
   // ---------- input ----------
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typingAway) { e.preventDefault(); return; }
     if (state.mode === "off") { e.preventDefault(); boot(true); return; }
     if (state.mode === "boot") { skip = true; return; }
     skip = true;
-    if (state.dialog) {
+    if (deskFrame.isDialogOpen()) {
       e.preventDefault();
-      state.dialog = false;
-      draw();
-      paintPreview();
+      deskFrame.hideDialog({ notify: true });
       return;
     }
     const fkey = FKEYS.find(f => f[0] === e.key);
@@ -682,8 +698,13 @@ export function mount(ctx) {
     else if (k === "Enter") {
       const line = state.input.trim();
       state.input = "";
-      if (line) exec(line);
-      else COMMANDS.open([pages[state.sel].path]);
+      if (line) {
+        pendingUserCommand = line;
+        exec(line);
+        pendingUserCommand = "";
+      } else {
+        COMMANDS.open([pages[state.sel].path]);
+      }
     }
     else if (k === "Backspace") state.input = state.input.slice(0, -1);
     else if (k === "Escape") state.input = "";
@@ -702,26 +723,37 @@ export function mount(ctx) {
   }
 
   function runAction(act) {
+    if (typingAway) return;
     exec(act);
     if (state.mode === "main") { draw(); paintPreview(); }
   }
 
   function onClick(e) {
+    if (typingAway) { e.preventDefault(); return; }
     if (state.mode === "off") { boot(true); return; }
     if (state.mode === "boot") { skip = true; return; }
-    if (state.dialog) {
+    if (deskFrame.isDialogOpen()) {
       e.preventDefault();
-      state.dialog = false;
-      draw();
-      paintPreview();
+      deskFrame.hideDialog({ notify: true });
       return;
+    }
+    const link = e.target.closest("a[href^='#/']");
+    if (link) {
+      const slug = link.getAttribute("href").replace(/^#\/+/, "").replace(/\/+$/, "");
+      if (slug && pages.some(p => p.path === slug)) {
+        e.preventDefault();
+        const i = pages.findIndex(p => p.path === slug);
+        if (i >= 0) setSel(i);
+        navigate(slug);
+        return;
+      }
     }
     const hit = e.target.closest("[data-act]");
     if (hit) { e.preventDefault(); runAction(hit.dataset.act); }
   }
 
   function onMove(e) {
-    if (state.mode !== "main" || state.dialog) return;
+    if (typingAway || state.mode !== "main" || deskFrame.isDialogOpen()) return;
     const hit = e.target.closest("[data-i]");
     if (!hit) return;
     const i = parseInt(hit.dataset.i, 10);
@@ -736,38 +768,15 @@ export function mount(ctx) {
     rowEls.push(row);
   }
 
-  fit();
+  sizeScreen();
 
   document.addEventListener("keydown", onKey, { signal });
-  viewport.addEventListener("click", onClick, { signal });
+  slot.addEventListener("click", onClick, { signal });
   screenEl.addEventListener("mousemove", onMove, { signal });
-
-  let resizeTimer = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (signal.aborted) return;
-      fit();
-      draw();
-      paintPreview();
-    }, 80);
-    activeTimers.add(resizeTimer);
-  }, { signal });
-
-  const clockInterval = setInterval(() => {
-    if (!signal.aborted && state.mode === "main") draw();
-  }, 1000);
-  onCleanup(() => clearInterval(clockInterval));
 
   onTheme(() => {
     if (!signal.aborted && state.mode === "main") { draw(); paintPreview(); }
   });
 
   boot(!shellState.booted);
-
-  if (document.fonts && document.fonts.load && !document.fonts.check(fs + "px font0")) {
-    document.fonts.load(fs + "px font0").then(() => {
-      if (!signal.aborted) { fit(); draw(); paintPreview(); }
-    }, () => {});
-  }
 }

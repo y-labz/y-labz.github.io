@@ -3,8 +3,78 @@
 import { Cube } from "./cube.js";
 import { createStickerGraph } from "./stickers.js";
 import { TerminalLog, ignoreAbort } from "../js/core/terminal.js";
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
+
+const CUBE_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Random", "random"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Solve", "solve"],
+  ["F8", "BFS", "bfs"],
+  ["F10", "Home", "home"],
+];
+
+const CUBE_TAGLINE = "every position is a node · every turn is an edge";
+
+const CUBE_HELP = [
+  [["CONTROLS", "green"]],
+  [["  drag 3D cube      ", "yellow"], ["rotate camera around the cube", "fg"]],
+  [["  tap sticker loop  ", "yellow"], ["turn that face along the loop", "fg"]],
+  [["  click neighbour   ", "yellow"], ["step in the state graph", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help          ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme         ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Random        ", "cyan"], ["jump to a random state", "fg"]],
+  [["  F4  CRT           ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Solve         ", "cyan"], ["run shortest path to solved", "fg"]],
+  [["  F8  BFS           ", "cyan"], ["flood all 3,674,160 states", "fg"]],
+  [["  F10 Home          ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  u u2 u' r r2 r'   ", "cyan"], ["turn cube faces (also f f2 f')", "fg"]],
+  [["  random solve bfs  ", "cyan"], ["control cube & BFS solver", "fg"]],
+  [["  reset             ", "cyan"], ["reset to solved state", "fg"]],
+  [["  font [n|+|-]      ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]      ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
+
+const CUBE_NOTES_HTML = `
+  <p>
+    Pick up a scrambled pocket cube. Every way its stickers can be arranged is a
+    <b>node</b>. Every face turn takes you from one node to another, so it is an
+    <b>edge</b>. Every turn can be undone, so the edges go both ways. Solving
+    the cube is just finding a path from where you are to one special node.
+  </p>
+  <p>
+    A second, much smaller graph hides in the same cube, made of
+    <b>stickers</b>. Each layer has a ring of 8 stickers round its edge; draw each
+    ring as a loop, and every sticker sits where two loops cross. That is
+    24 vertices and 48 edges, each vertex with exactly 4 neighbours. A turn slides
+    one loop two places along itself and spins that face's own 4 stickers. The
+    three dashed loops run through the corner we keep still, so they never turn.
+  </p>
+  <p>
+    Back to the big <b>state graph</b>. We only turn <b>U</b>, <b>R</b> and <b>F</b>,
+    so the down-back-left corner never moves. The other 7 corners can go into their
+    places in 7! = 5,040 ways and each can be twisted 3 ways, except the last.
+    That gives 5,040 × 3<sup>6</sup> = <b>3,674,160</b> nodes, each with 9 edges
+    (U, U2, U', R, R2, R', F, F2, F').
+  </p>
+  <p>
+    <b>Breadth-first search</b> explores it like a ripple. The last layer is depth
+    <b>11</b> (<b>God's number</b> for the 2×2). In quarter turns, it is 14.
+    Once BFS labels every node with its distance, solving is stepping downhill.
+  </p>
+  <p class="dim">
+    The <a href="#/maze">maze</a> was carved with depth-first search.
+    Here we flood the graph breadth-first in a web worker in under a second.
+  </p>
+`;
 
 const banner = `
 █▀█ █▀█ █▀▀ █ █ █▀▀ ▀█▀   █▀▀ █ █ █▀▄ █▀▀
@@ -57,114 +127,157 @@ function stickerColor(state, i, k) {
 }
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <pre id="banner"></pre>
-      <p class="tagline">every position is a node · every turn is an edge</p>
-    </header>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled cube-tiled">
+          <div class="cube-col">
+            <section class="tui-panel" id="cube-panel">
+              <div class="tui-panel-head">
+                <span class="title-box">the cube</span>
+                <span class="hint-box">drag to rotate</span>
+              </div>
+              <div class="tui-stage">
+                <canvas id="cube" title="drag to look around"></canvas>
+              </div>
+              <div class="moves cube-moves" id="moves"></div>
+              <div class="tui-actions main-actions">
+                <button id="btn-random" class="primary" title="Jump to a uniformly random node of the graph">random</button>
+                <button id="btn-solve" class="primary" title="Walk downhill to solved along a shortest path">solve</button>
+                <button id="btn-reset" class="push-right">reset</button>
+              </div>
+            </section>
 
-    <main>
-      <section class="panel" id="cube-panel">
-        <h2>// the cube <span class="dim">drag to look around</span></h2>
-      </section>
+            <section class="tui-panel" id="sticker-panel">
+              <div class="tui-panel-head">
+                <span class="title-box" id="sticker-title">sticker graph</span>
+                <span class="hint-box">tap a loop</span>
+              </div>
+              <div class="tui-stage">
+                <canvas id="stickers"></canvas>
+              </div>
+              <div class="tui-meta">
+                <span id="status"></span>
+                <span id="math-status" role="status"></span>
+              </div>
+            </section>
+          </div>
 
-      <section class="panel" id="sticker-panel">
-        <h2><span id="sticker-title">// the cube as a graph</span> <span class="dim">tap a loop to turn it</span></h2>
-        <div class="stage">
-          <canvas id="stickers"></canvas>
-          <canvas id="cube" title="drag to look around"></canvas>
+          <div class="cube-col">
+            <section class="tui-panel" id="graph-panel">
+              <div class="tui-panel-head">
+                <span class="title-box">you are here</span>
+                <span class="hint-box">click neighbour</span>
+              </div>
+              <div class="tui-stage">
+                <canvas id="graph"></canvas>
+              </div>
+              <div class="tui-meta cube-legend">
+                <span class="g">● closer</span>
+                <span class="y">● same</span>
+                <span class="r">● farther</span>
+              </div>
+            </section>
+
+            <section class="tui-panel" id="explorer-panel">
+              <div class="tui-panel-head">
+                <span class="title-box">explorer</span>
+                <span class="tabs" role="tablist">
+                  <button type="button" class="tab on" data-ctab="bfs">BFS</button>
+                  <button type="button" class="tab" data-ctab="log">Log</button>
+                  <button type="button" class="tab" data-ctab="notes">Notes</button>
+                </span>
+              </div>
+              <div class="cube-tab-pane" id="pane-bfs">
+                <div class="tui-stage">
+                  <canvas id="hist"></canvas>
+                </div>
+                <div class="tui-actions">
+                  <button id="btn-bfs">run BFS</button>
+                  <button id="btn-metric" class="toggle">half turns</button>
+                  <button id="btn-scale" class="toggle push-right">linear</button>
+                </div>
+              </div>
+              <div class="cube-tab-pane tui-scroll" id="pane-log" hidden>
+                <div id="log"></div>
+              </div>
+              <div class="cube-tab-pane tui-scroll cube-notes" id="pane-notes" hidden>
+                ${CUBE_NOTES_HTML}
+              </div>
+            </section>
+          </div>
         </div>
-        <div class="actions main-actions">
-          <button id="btn-random" class="primary" title="Jump to a uniformly random node of the graph">randomize</button>
-          <button id="btn-solve" class="primary" title="Walk downhill to solved along a shortest path">solve</button>
-          <button id="btn-reset">reset</button>
-        </div>
-        <div class="moves" id="moves"></div>
-        <p class="legend">
-          <span>24 stickers · 6 loops · 48 edges</span>
-          <span class="dim">dashed: D L B, pinned</span>
-        </p>
-        <p class="status" id="status"></p>
-      </section>
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <pre id="banner"></pre>
+        <p class="tagline">every position is a node · every turn is an edge</p>
+      </header>
 
-      <section class="panel" id="graph-panel">
-        <h2>// you are here <span class="dim">click a neighbour to step</span></h2>
-        <canvas id="graph"></canvas>
-        <p class="legend">
-          <span class="g">● closer to solved</span>
-          <span class="y">● same distance</span>
-          <span class="r">● farther</span>
-        </p>
-      </section>
+      <main>
+        <section class="panel" id="cube-panel">
+          <h2>// the cube <span class="dim">drag to look around</span></h2>
+        </section>
 
-      <section class="panel" id="hist-panel">
-        <h2>// the whole graph, layer by layer</h2>
-        <canvas id="hist"></canvas>
-        <div class="actions">
-          <button id="btn-bfs">run BFS</button>
-          <button id="btn-metric" class="toggle">metric: half turns</button>
-          <button id="btn-scale" class="toggle">scale: linear</button>
-        </div>
-      </section>
+        <section class="panel" id="sticker-panel">
+          <h2><span id="sticker-title">// the cube as a graph</span> <span class="dim">tap a loop to turn it</span></h2>
+          <div class="stage">
+            <canvas id="stickers"></canvas>
+            <canvas id="cube" title="drag to look around"></canvas>
+          </div>
+          <div class="actions main-actions">
+            <button id="btn-random" class="primary" title="Jump to a uniformly random node of the graph">randomize</button>
+            <button id="btn-solve" class="primary" title="Walk downhill to solved along a shortest path">solve</button>
+            <button id="btn-reset">reset</button>
+          </div>
+          <div class="moves" id="moves"></div>
+          <p class="legend">
+            <span>24 stickers · 6 loops · 48 edges</span>
+            <span class="dim">dashed: D L B, pinned</span>
+          </p>
+          <p class="status" id="status"></p>
+        </section>
 
-      <section class="panel" id="log-panel">
-        <h2>// log</h2>
-        <div id="log"></div>
-      </section>
+        <section class="panel" id="graph-panel">
+          <h2>// you are here <span class="dim">click a neighbour to step</span></h2>
+          <canvas id="graph"></canvas>
+          <p class="legend">
+            <span class="g">● closer to solved</span>
+            <span class="y">● same distance</span>
+            <span class="r">● farther</span>
+          </p>
+        </section>
 
-      <section class="panel notes" id="notes">
-        <h2>// the hidden graph</h2>
-        <p>
-          Pick up a scrambled pocket cube. Every way its stickers can be arranged is a
-          <b>node</b>. Every face turn takes you from one node to another, so it is an
-          <b>edge</b>. Every turn can be undone, so the edges go both ways. Solving
-          the cube is just finding a path from where you are to one special node.
-        </p>
-        <p>
-          A second, much smaller graph hides in the same cube, made of
-          <b>stickers</b>. Each layer has a ring of 8 stickers round its edge; draw each
-          ring as a loop, and every sticker sits where two loops cross. That is
-          24 vertices and 48 edges, each vertex with exactly 4 neighbours. A turn slides
-          one loop two places along itself and spins that face's own 4 stickers. The
-          three dashed loops run through the corner we keep still, so they never turn.
-        </p>
-        <p>
-          Back to the big <b>state graph</b>. How big is it? We only turn <b>U</b>, <b>R</b> and <b>F</b>, so the
-          down-back-left corner never moves and holds the cube still in space. The other
-          7 corners can go into their places in 7! = 5,040 ways and each can be twisted
-          3 ways, except the last, whose twist is forced. That gives
-          5,040 × 3<sup>6</sup> = <b>3,674,160</b> nodes, each with 9 edges
-          (U, U2, U', R, R2, R', F, F2, F').
-        </p>
-        <p>
-          Mathematicians call this a <b>Cayley graph</b>: the nodes are the elements of
-          the cube's group and the edges are its generators. It looks the same from every
-          node, so "solved" is not special to the graph, only to us.
-        </p>
-        <p>
-          <b>Breadth-first search</b> explores it like a ripple. Start at solved, visit
-          all 9 neighbours, then all of theirs, one layer at a time. Layer <i>d</i> holds
-          exactly the positions that need <i>d</i> moves. The last layer is depth
-          <b>11</b>: no position needs more, and only 2,644 need that many. That number
-          is <b>God's number</b> for the 2×2. Counting a half turn as two moves, it is 14.
-        </p>
-        <p>
-          Once BFS has labelled every node with its distance, solving is easy: from any
-          node, step to a neighbour one layer closer, and repeat. That is always a
-          shortest solution. The map is the solver.
-        </p>
-        <p class="dim">
-          The <a href="#/maze">maze</a> was a graph too, carved with depth-first search.
-          Here the graph is given and we flood it breadth-first. Everything runs in your
-          browser, in a web worker, in well under a second.
-        </p>
-      </section>
-    </main>
+        <section class="panel" id="hist-panel">
+          <h2>// the whole graph, layer by layer</h2>
+          <canvas id="hist"></canvas>
+          <div class="actions">
+            <button id="btn-bfs">run BFS</button>
+            <button id="btn-metric" class="toggle">metric: half turns</button>
+            <button id="btn-scale" class="toggle">scale: linear</button>
+          </div>
+        </section>
 
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <section class="panel" id="log-panel">
+          <h2>// log</h2>
+          <div id="log"></div>
+        </section>
+
+        <section class="panel notes" id="notes">
+          <h2>// the hidden graph</h2>
+          ${CUBE_NOTES_HTML}
+        </section>
+      </main>
+
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const $ = id => el.querySelector("#" + id);
 
@@ -222,6 +335,12 @@ export function mount(ctx) {
   }
 
   function setupProgress() {
+    if (isTiled) {
+      mathStatus = $("math-status");
+      mathStatus.style.color = C.cyan;
+      mathProgress();
+      return;
+    }
     const stage = el.querySelector("#sticker-panel .stage");
     mathStatus = document.createElement("div");
     mathStatus.setAttribute("role", "status");
@@ -253,6 +372,10 @@ export function mount(ctx) {
   let desktopLayout = null;
 
   function placeCube() {
+    if (isTiled) {
+      desktopLayout = true;
+      return;
+    }
     const desk = desktopQuery.matches;
     if (desk === desktopLayout) return;
     desktopLayout = desk;
@@ -675,7 +798,8 @@ export function mount(ctx) {
   }
 
   function setupUi() {
-    $("banner").textContent = banner;
+    const bannerEl = $("banner");
+    if (bannerEl) bannerEl.textContent = banner;
     const moves = $("moves");
     Cube.MOVE_NAMES.forEach((name, m) => {
       const b = document.createElement("button");
@@ -684,6 +808,60 @@ export function mount(ctx) {
       b.onclick = () => doMove(m);
       moves.appendChild(b);
     });
+
+    if (isTiled) {
+      const showTab = name => {
+        for (const t of ["bfs", "log", "notes"]) {
+          const pane = $("pane-" + t);
+          if (pane) pane.hidden = t !== name;
+        }
+        el.querySelectorAll("[data-ctab]").forEach(btn => {
+          btn.classList.toggle("on", btn.dataset.ctab === name);
+        });
+        if (name === "bfs") {
+          setTimeout(() => { if (!signal.aborted) resize(); }, 0);
+        }
+      };
+      el.querySelectorAll("[data-ctab]").forEach(btn => {
+        btn.addEventListener("click", () => showTab(btn.dataset.ctab), { signal });
+      });
+
+      const moveMap = {};
+      Cube.MOVE_NAMES.forEach((name, m) => { moveMap[name.toLowerCase()] = m; });
+      const moveCmds = {};
+      for (const [k, m] of Object.entries(moveMap)) {
+        moveCmds[k] = (_args, { flash }) => { doMove(m); flash("turn " + Cube.MOVE_NAMES[m], "cyan"); };
+      }
+
+      mountTopicDesk(ctx, {
+        slug: "cube",
+        tagline: CUBE_TAGLINE,
+        fkeys: CUBE_FKEYS,
+        help: CUBE_HELP,
+        promptEl: $("topic-prompt"),
+        lsFiles: "cube.js  stickers.js  bfs-worker.js  ..",
+        onAction(act, { flash }) {
+          if (act === "random") { $("btn-random").click(); flash("random state", "orange"); }
+          else if (act === "solve") { $("btn-solve").click(); flash("solving...", "green"); }
+          else if (act === "bfs") { showTab("bfs"); runBfs("htm"); flash("running BFS...", "cyan"); }
+        },
+        commands: {
+          ...moveCmds,
+          random(_a, { flash }) { $("btn-random").click(); flash("random state", "orange"); },
+          solve(_a, { flash }) { $("btn-solve").click(); flash("solving...", "green"); },
+          bfs(_a, { flash }) { showTab("bfs"); runBfs("htm"); flash("running BFS...", "cyan"); },
+          reset(_a, { flash }) { $("btn-reset").click(); flash("solved state", "cyan"); },
+          log() { showTab("log"); },
+          notes() { showTab("notes"); },
+        },
+      });
+
+      const ro = new ResizeObserver(() => {
+        if (!signal.aborted) resize();
+      });
+      ro.observe(el);
+      onCleanup(() => ro.disconnect());
+    }
 
     $("btn-random").onclick = () => {
       queue.length = 0;
@@ -707,23 +885,29 @@ export function mount(ctx) {
     const metricBtn = $("btn-metric");
     metricBtn.onclick = () => {
       metric = metric === "htm" ? "qtm" : "htm";
-      metricBtn.textContent = metric === "htm" ? "metric: half turns" : "metric: quarter turns";
+      metricBtn.textContent = isTiled
+        ? (metric === "htm" ? "half turns" : "quarter turns")
+        : (metric === "htm" ? "metric: half turns" : "metric: quarter turns");
       shown = [];
       dirty = true;
     };
     const scaleBtn = $("btn-scale");
     scaleBtn.onclick = () => {
       logScale = !logScale;
-      scaleBtn.textContent = logScale ? "scale: log" : "scale: linear";
+      scaleBtn.textContent = isTiled
+        ? (logScale ? "log" : "linear")
+        : (logScale ? "scale: log" : "scale: linear");
       dirty = true;
     };
 
-    window.addEventListener("keydown", e => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const f = "urf".indexOf(e.key.toLowerCase());
-      if (f < 0) return;
-      doMove(f * 3 + (e.shiftKey ? 2 : 0));
-    }, { signal });
+    if (!isTiled) {
+      window.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const f = "urf".indexOf(e.key.toLowerCase());
+        if (f < 0) return;
+        doMove(f * 3 + (e.shiftKey ? 2 : 0));
+      }, { signal });
+    }
 
     let drag = null;
     cubeCv.addEventListener("pointerdown", e => {

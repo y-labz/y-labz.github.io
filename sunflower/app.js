@@ -1,7 +1,43 @@
 // Symphony of Seeds: SPA topic module.
 // Interactive Fibonacci & prime phyllotaxis seed arrangement explorer.
 //-----------------------------------------------------
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
+
 export const style = new URL("./style.css", import.meta.url).href;
+
+const SUN_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Prime", "prime"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Fibo", "fibo"],
+  ["F8", "Golden", "golden"],
+  ["F10", "Home", "home"],
+];
+
+const SUN_TAGLINE = "spiral angle α per seed · primes, Fibonacci rays & Fermat packing";
+
+const SUN_HELP = [
+  [["USAGE", "green"]],
+  [["  presets / α     ", "yellow"], ["explore rational vs golden spirals", "fg"]],
+  [["  Prime / Fibo    ", "yellow"], ["highlight primes and Fibonacci seeds", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Prime       ", "cyan"], ["toggle prime highlighting", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Fibo        ", "cyan"], ["toggle Fibonacci highlighting", "fg"]],
+  [["  F8  Golden      ", "cyan"], ["reset to golden ratio (1/φ)", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  prime  fibo     ", "cyan"], ["toggle prime / Fibonacci markers", "fg"]],
+  [["  golden  lines   ", "cyan"], ["reset to 1/φ / toggle lines", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const PRESETS = [
   { label: "0.33", value: 1 / 3 },
@@ -46,73 +82,107 @@ const PRIMES = makePrimes(N_SEEDS);
 const FIBOS = makeFibos(N_SEEDS);
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <h1>Symphony of Seeds</h1>
-      <p class="tagline">spiral angle α per seed · primes, Fibonacci rays &amp; Fermat packing</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// phyllotaxis disk <span class="dim" id="seed-info">1000 seeds</span></h2>
-        <div class="stage">
-          <canvas id="sunflower" aria-label="Sunflower seed arrangement canvas"></canvas>
-        </div>
-        <div class="presets" id="presets"></div>
-      </section>
+  const controlsHtml = `
+    <div class="sliders">
+      <label class="slider-row">
+        <span>Turn ratio α <b id="val-ratio"></b></span>
+        <input type="range" id="in-ratio" min="0.01" max="1" step="0.0001" />
+      </label>
+      <label class="slider-row">
+        <span>Seed radius <b id="val-rSeeds"></b></span>
+        <input type="range" id="in-rSeeds" min="1" max="8" step="0.1" />
+      </label>
+      <label class="slider-row">
+        <span>Growth factor <b id="val-rSeedsFactor"></b></span>
+        <input type="range" id="in-rSeedsFactor" min="0" max="1.6" step="0.05" />
+      </label>
+      <label class="slider-row">
+        <span>Center gap <b id="val-r0factor"></b></span>
+        <input type="range" id="in-r0factor" min="0" max="0.35" step="0.01" />
+      </label>
+      <label class="slider-row">
+        <span>Hue shift <b id="val-hue"></b></span>
+        <input type="range" id="in-hue" min="0" max="360" step="1" />
+      </label>
+    </div>
 
-      <section class="panel ctrl-panel">
-        <h2>// controls</h2>
-        <div class="sliders">
-          <label class="slider-row">
-            <span>Turn ratio α <b id="val-ratio"></b></span>
-            <input type="range" id="in-ratio" min="0.01" max="1" step="0.0001" />
-          </label>
-          <label class="slider-row">
-            <span>Seed radius <b id="val-rSeeds"></b></span>
-            <input type="range" id="in-rSeeds" min="1" max="8" step="0.1" />
-          </label>
-          <label class="slider-row">
-            <span>Growth factor <b id="val-rSeedsFactor"></b></span>
-            <input type="range" id="in-rSeedsFactor" min="0" max="1.6" step="0.05" />
-          </label>
-          <label class="slider-row">
-            <span>Center gap <b id="val-r0factor"></b></span>
-            <input type="range" id="in-r0factor" min="0" max="0.35" step="0.01" />
-          </label>
-          <label class="slider-row">
-            <span>Hue shift <b id="val-hue"></b></span>
-            <input type="range" id="in-hue" min="0" max="360" step="1" />
-          </label>
-        </div>
+    <div class="toggles">
+      <label class="toggle-item">
+        <span class="fancy-switch"><input type="checkbox" id="chk-fermat" /><span class="fancy-slider"></span></span>
+        <span>Fermat spiral</span>
+      </label>
+      <label class="toggle-item">
+        <span class="fancy-switch"><input type="checkbox" id="chk-prime" /><span class="fancy-slider"></span></span>
+        <span>Mark Prime</span>
+      </label>
+      <label class="toggle-item">
+        <span class="fancy-switch"><input type="checkbox" id="chk-fibo" /><span class="fancy-slider"></span></span>
+        <span>Mark Fibonacci</span>
+      </label>
+      <label class="toggle-item">
+        <span class="fancy-switch"><input type="checkbox" id="chk-lines" /><span class="fancy-slider"></span></span>
+        <span>Draw lines</span>
+      </label>
+    </div>
 
-        <div class="toggles">
-          <label class="toggle-item">
-            <span class="fancy-switch"><input type="checkbox" id="chk-fermat" /><span class="fancy-slider"></span></span>
-            <span>Fermat spiral</span>
-          </label>
-          <label class="toggle-item">
-            <span class="fancy-switch"><input type="checkbox" id="chk-prime" /><span class="fancy-slider"></span></span>
-            <span>Mark Prime</span>
-          </label>
-          <label class="toggle-item">
-            <span class="fancy-switch"><input type="checkbox" id="chk-fibo" /><span class="fancy-slider"></span></span>
-            <span>Mark Fibonacci</span>
-          </label>
-          <label class="toggle-item">
-            <span class="fancy-switch"><input type="checkbox" id="chk-lines" /><span class="fancy-slider"></span></span>
-            <span>Draw lines</span>
-          </label>
-        </div>
-
-        <div class="actions">
-          <button id="btn-reset">golden ratio</button>
-        </div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
+    <div class="actions">
+      <button id="btn-reset" class="tui-btn primary">golden ratio</button>
+    </div>
   `;
+
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled sun-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">phyllotaxis disk</span>
+              <span class="hint-box" id="seed-info">1000 seeds</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="sunflower" aria-label="Sunflower seed arrangement canvas"></canvas>
+            </div>
+            <div class="presets sun-presets" id="presets"></div>
+          </section>
+
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">controls</span>
+            </div>
+            <div class="tui-scroll sun-ctrl">
+              ${controlsHtml}
+            </div>
+          </section>
+        </div>
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>Symphony of Seeds</h1>
+        <p class="tagline">spiral angle α per seed · primes, Fibonacci rays &amp; Fermat packing</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// phyllotaxis disk <span class="dim" id="seed-info">1000 seeds</span></h2>
+          <div class="stage">
+            <canvas id="sunflower" aria-label="Sunflower seed arrangement canvas"></canvas>
+          </div>
+          <div class="presets" id="presets"></div>
+        </section>
+
+        <section class="panel ctrl-panel">
+          <h2>// controls</h2>
+          ${controlsHtml}
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#sunflower");
   const ctx2d = canvas.getContext("2d");
@@ -264,15 +334,22 @@ export function mount(ctx) {
   }
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    size = Math.max(200, Math.floor(r.width));
+    const stageEl = canvas.parentElement;
+    if (isTiled && stageEl) {
+      size = Math.max(120, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+    } else {
+      const r = canvas.getBoundingClientRect();
+      size = Math.max(200, Math.floor(r.width));
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  ro.observe(isTiled ? canvas.parentElement : canvas);
   onCleanup(() => {
     ro.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
@@ -312,6 +389,34 @@ export function mount(ctx) {
     state.drawLines = false;
     syncInputs();
   }, { signal });
+
+  if (isTiled) {
+    const togglePrime = flash => { state.markPrime = !state.markPrime; syncInputs(); flash("primes: " + (state.markPrime ? "on" : "off"), "magenta"); };
+    const toggleFibo = flash => { state.markFibo = !state.markFibo; syncInputs(); flash("fibonacci: " + (state.markFibo ? "on" : "off"), "cyan"); };
+    const toggleLines = flash => { state.drawLines = !state.drawLines; syncInputs(); flash("lines: " + (state.drawLines ? "on" : "off"), "green"); };
+    const resetGolden = flash => { el.querySelector("#btn-reset").click(); flash("golden ratio 1/φ", "orange"); };
+
+    mountTopicDesk(ctx, {
+      slug: "sunflower",
+      tagline: SUN_TAGLINE,
+      fkeys: SUN_FKEYS,
+      help: SUN_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "phyllotaxis.js  ..",
+      onAction(act, { flash }) {
+        if (act === "prime") togglePrime(flash);
+        else if (act === "fibo") toggleFibo(flash);
+        else if (act === "golden") resetGolden(flash);
+      },
+      commands: {
+        prime(_a, { flash }) { togglePrime(flash); },
+        fibo(_a, { flash }) { toggleFibo(flash); },
+        lines(_a, { flash }) { toggleLines(flash); },
+        golden(_a, { flash }) { resetGolden(flash); },
+        reset(_a, { flash }) { resetGolden(flash); },
+      },
+    });
+  }
 
   resize();
   rafId = requestAnimationFrame(draw);

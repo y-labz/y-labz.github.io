@@ -65,11 +65,11 @@
   cursor: pointer;
 }
 .topic-maze button.primary {
-  color: var(--bg);
-  background: var(--cyan);
-  border-color: var(--cyan);
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
 }
-.topic-maze button.primary:hover { background: var(--green); border-color: var(--green); }
+.topic-maze button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 
 .topic-maze #log {
   height: 440px;
@@ -95,4 +95,24 @@
 @media (max-width: 760px) {
   .topic-maze main { grid-template-columns: minmax(0, 1fr); }
   .topic-maze #log { height: 210px; }
+}
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-maze .maze-tiled {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.desk-slot.topic-maze canvas {
+  border: 0;
+  width: auto;
+  height: auto;
+}
+.desk-slot.topic-maze #log {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  padding: 2px 6px;
+  font-size: var(--fs);
+  line-height: 1.3;
+  white-space: pre-wrap;
 }

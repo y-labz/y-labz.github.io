@@ -1,8 +1,42 @@
 // Complex Iteration f(z) = z² + c: SPA topic module.
 //-----------------------------------------------------
 import { TerminalLog, sleep, ignoreAbort } from "../js/core/terminal.js";
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
+
+const NUM_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Demo", "demo"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Lines", "lines"],
+  ["F8", "Reset", "reset"],
+  ["F10", "Home", "home"],
+];
+
+const NUM_TAGLINE = "drag z₀ or c on the complex plane to watch the orbit · zₙ₊₁ = zₙ² + c";
+
+const NUM_HELP = [
+  [["USAGE", "green"]],
+  [["  drag z₀ or c    ", "yellow"], ["move points on the complex plane", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Demo        ", "cyan"], ["replay animated orbit tour", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Lines       ", "cyan"], ["toggle orbit connecting lines", "fg"]],
+  [["  F8  Reset       ", "cyan"], ["reset z₀ and c", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  demo  reset     ", "cyan"], ["replay demo / reset orbit", "fg"]],
+  [["  lines           ", "cyan"], ["toggle connecting lines", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const DOMAIN = { reMin: -2.15, span: 3.3, imMax: 1.65 };
 const MAX_STEPS = 32;
@@ -40,39 +74,77 @@ function buildMandelbrotSamples() {
 const MANDEL_SAMPLES = buildMandelbrotSamples();
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <h1>Complex Iteration: f(z) = z² + c</h1>
-      <p class="tagline">drag <span class="z-tag">z₀</span> or <span class="c-tag">c</span> on the complex plane to watch the orbit</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// complex plane <span class="dim">zₙ₊₁ = zₙ² + c</span></h2>
-        <div class="stage">
-          <canvas id="plane" aria-label="Complex plane for z squared plus c"></canvas>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled numbers-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">complex plane</span>
+              <span class="hint-box">zₙ₊₁ = zₙ² + c</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="plane" aria-label="Complex plane for z squared plus c"></canvas>
+            </div>
+            <div class="tui-actions">
+              <label class="switch-row">
+                <span class="fancy-switch">
+                  <input type="checkbox" id="draw-lines" checked />
+                  <span class="fancy-slider"></span>
+                </span>
+                <span>lines</span>
+              </label>
+              <button id="btn-demo" class="primary">demo</button>
+              <button id="btn-reset">reset</button>
+            </div>
+            <p class="tui-meta readout" id="readout"></p>
+          </section>
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">orbit log</span>
+            </div>
+            <div id="log" class="tui-scroll"></div>
+          </section>
         </div>
-        <div class="controls">
-          <label class="switch-row">
-            <span class="fancy-switch">
-              <input type="checkbox" id="draw-lines" checked />
-              <span class="fancy-slider"></span>
-            </span>
-            <span>Draw lines</span>
-          </label>
-          <button id="btn-demo">replay demo</button>
-          <button id="btn-reset">reset</button>
-        </div>
-        <p class="readout" id="readout"></p>
-      </section>
-      <section class="panel log-panel">
-        <h2>// orbit log</h2>
-        <div id="log"></div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>Complex Iteration: f(z) = z² + c</h1>
+        <p class="tagline">drag <span class="z-tag">z₀</span> or <span class="c-tag">c</span> on the complex plane to watch the orbit</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// complex plane <span class="dim">zₙ₊₁ = zₙ² + c</span></h2>
+          <div class="stage">
+            <canvas id="plane" aria-label="Complex plane for z squared plus c"></canvas>
+          </div>
+          <div class="controls">
+            <label class="switch-row">
+              <span class="fancy-switch">
+                <input type="checkbox" id="draw-lines" checked />
+                <span class="fancy-slider"></span>
+              </span>
+              <span>Draw lines</span>
+            </label>
+            <button id="btn-demo">replay demo</button>
+            <button id="btn-reset">reset</button>
+          </div>
+          <p class="readout" id="readout"></p>
+        </section>
+        <section class="panel log-panel">
+          <h2>// orbit log</h2>
+          <div id="log"></div>
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#plane");
   const ctx2d = canvas.getContext("2d");
@@ -276,8 +348,15 @@ export function mount(ctx) {
   }
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    size = Math.max(200, Math.floor(r.width));
+    const stageEl = canvas.parentElement;
+    if (isTiled && stageEl) {
+      size = Math.max(120, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+    } else {
+      const r = canvas.getBoundingClientRect();
+      size = Math.max(200, Math.floor(r.width));
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
@@ -286,7 +365,7 @@ export function mount(ctx) {
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  ro.observe(isTiled ? canvas.parentElement : canvas);
   onCleanup(() => {
     ro.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
@@ -300,21 +379,36 @@ export function mount(ctx) {
     }
   }
 
-  async function animateTo(targetZ, targetC, ms, runSig) {
+  function animateTo(targetZ, targetC, ms, runSig) {
+    if (runSig.aborted) return Promise.resolve();
     const startZ = { ...state.z0 };
     const startC = { ...state.c };
-    const steps = Math.max(12, Math.round(ms / 32));
-    for (let i = 1; i <= steps; i++) {
-      if (runSig.aborted) return;
-      const t = i / steps;
-      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      state.z0.re = startZ.re + (targetZ.re - startZ.re) * e;
-      state.z0.im = startZ.im + (targetZ.im - startZ.im) * e;
-      state.c.re = startC.re + (targetC.re - startC.re) * e;
-      state.c.im = startC.im + (targetC.im - startC.im) * e;
-      scheduleDraw();
-      await sleep(32, runSig);
-    }
+    const t0 = performance.now();
+    return new Promise(resolve => {
+      let raf = 0;
+      const onAbort = () => {
+        if (raf) cancelAnimationFrame(raf);
+        resolve();
+      };
+      runSig.addEventListener("abort", onAbort, { once: true });
+      const step = now => {
+        if (runSig.aborted) { resolve(); return; }
+        const t = Math.min(1, (now - t0) / ms);
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        state.z0.re = startZ.re + (targetZ.re - startZ.re) * e;
+        state.z0.im = startZ.im + (targetZ.im - startZ.im) * e;
+        state.c.re = startC.re + (targetC.re - startC.re) * e;
+        state.c.im = startC.im + (targetC.im - startC.im) * e;
+        draw();
+        if (t < 1) {
+          raf = requestAnimationFrame(step);
+        } else {
+          runSig.removeEventListener("abort", onAbort);
+          resolve();
+        }
+      };
+      raf = requestAnimationFrame(step);
+    });
   }
 
   async function runDemo() {
@@ -327,25 +421,25 @@ export function mount(ctx) {
     try {
       term.simlog("init: f(z) = z² + c");
       await term.queueLog("Starting from z₀, square it and add c.");
-      await sleep(350, runSig);
+      await sleep(450, runSig);
       if (runSig.aborted) return;
 
-      // Demo 1: bounded spiral inside Mandelbrot set
-      await animateTo({ re: 0, im: 0 }, { re: -0.35, im: 0.35 }, 900, runSig);
-      if (runSig.aborted) return;
-      await term.queueLog("demo 1: c = -0.35 + 0.35i stays trapped near a fixed point.");
-      await sleep(600, runSig);
-      if (runSig.aborted) return;
+      const acts = [
+        [{ re: 0, im: 0 }, { re: -0.35, im: 0.35 }, 1300, 1400, "1/5 fixed point: c = -0.35 + 0.35i spirals inward and settles."],
+        [{ re: 0, im: 0 }, { re: -1.0, im: 0.0 }, 1400, 1400, "2/5 period-2 bulb: c = -1 bounces cleanly between 0 and -1."],
+        [{ re: 0, im: 0 }, { re: -0.12, im: 0.75 }, 1500, 1600, "3/5 period-3 bulb: c = -0.12 + 0.75i dances in a triangle."],
+        [{ re: 0, im: 0 }, { re: -0.745, im: 0.115 }, 1600, 1800, "4/5 boundary chaos: c = -0.745 + 0.115i lingers near the edge."],
+        [{ re: 0, im: 0 }, { re: 0.35, im: 0.35 }, 1400, 1500, "5/5 escape: c = 0.35 + 0.35i flings outward to infinity."],
+      ];
 
-      // Demo 2: period-2 orbit + escape edge
-      await animateTo({ re: 0, im: 0 }, { re: -1.0, im: 0.0 }, 900, runSig);
-      if (runSig.aborted) return;
-      await term.queueLog("demo 2: c = -1 bounces cleanly between 0 and -1.");
-      await sleep(600, runSig);
-      if (runSig.aborted) return;
+      for (const [z, c, glideMs, holdMs, msg] of acts) {
+        await animateTo(z, c, glideMs, runSig);
+        if (runSig.aborted) return;
+        await term.queueLog(msg);
+        await sleep(holdMs, runSig);
+        if (runSig.aborted) return;
+      }
 
-      await animateTo({ re: 0.25, im: 0.25 }, { re: -0.62, im: 0.42 }, 800, runSig);
-      if (runSig.aborted) return;
       await term.queueLog("Your turn — drag z₀ or c anywhere on the plane.");
     } catch (err) {
       ignoreAbort(err);
@@ -406,6 +500,33 @@ export function mount(ctx) {
   };
   canvas.addEventListener("pointerup", endDrag, { signal });
   canvas.addEventListener("pointercancel", endDrag, { signal });
+
+  if (isTiled) {
+    const toggleLines = flash => {
+      state.drawLines = !state.drawLines;
+      linesChk.checked = state.drawLines;
+      scheduleDraw();
+      flash("lines: " + (state.drawLines ? "on" : "off"), "cyan");
+    };
+    mountTopicDesk(ctx, {
+      slug: "numbers",
+      tagline: NUM_TAGLINE,
+      fkeys: NUM_FKEYS,
+      help: NUM_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "plane.js  orbit.log  ..",
+      onAction(act, { flash }) {
+        if (act === "demo") { runDemo(); flash("replaying demo...", "green"); }
+        else if (act === "lines") toggleLines(flash);
+        else if (act === "reset") { resetBtn.click(); flash("orbit reset", "cyan"); }
+      },
+      commands: {
+        demo(_a, { flash }) { runDemo(); flash("replaying demo...", "green"); },
+        lines(_a, { flash }) { toggleLines(flash); },
+        reset(_a, { flash }) { resetBtn.click(); flash("orbit reset", "cyan"); },
+      },
+    });
+  }
 
   resize();
   runDemo();

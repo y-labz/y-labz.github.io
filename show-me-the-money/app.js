@@ -2,32 +2,92 @@
 //-----------------------------------------------------
 import { points } from "./yen.js";
 import { pfft } from "./yen_fft.js";
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
 
-export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+const MONEY_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Shuffle", "shuffle"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Sort", "sort"],
+  ["F8", "Pause", "pause"],
+  ["F10", "Home", "home"],
+];
 
-  el.innerHTML = `
-    <header>
-      <h1>Show Me the Money</h1>
-      <p class="tagline">discrete Fourier transform · ${pfft.length} rotating epicycles</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// Fourier epicycles <span class="dim" id="freq-info">${pfft.length} harmonics</span></h2>
-        <div class="stage">
-          <canvas id="fourier" aria-label="Fourier epicycles drawing yen symbol"></canvas>
+const MONEY_TAGLINE = "discrete Fourier transform · rotating epicycles drawing the Yen sign";
+
+const MONEY_HELP = [
+  [["USAGE", "green"]],
+  [["  shuffle / sort  ", "yellow"], ["reorder rotating epicycles", "fg"]],
+  [["  pause           ", "yellow"], ["freeze or resume animation", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Shuffle     ", "cyan"], ["randomize epicycle order", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Sort        ", "cyan"], ["sort by amplitude", "fg"]],
+  [["  F8  Pause       ", "cyan"], ["pause / resume trace", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  shuffle  sort   ", "cyan"], ["reorder epicycles", "fg"]],
+  [["  pause           ", "cyan"], ["pause / resume", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
+
+export function mount(ctx) {
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
+
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled money-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">Fourier epicycles</span>
+              <span class="hint-box" id="freq-info">${pfft.length} harmonics</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="fourier" aria-label="Fourier epicycles drawing yen symbol"></canvas>
+            </div>
+            <div class="tui-actions">
+              <button id="btn-reshuffle" class="primary">reshuffle</button>
+              <button id="btn-reset">sort by amplitude</button>
+              <button id="btn-pause" class="toggle push-right">pause</button>
+            </div>
+          </section>
         </div>
-        <div class="actions">
-          <button id="btn-reshuffle" class="primary">reshuffle</button>
-          <button id="btn-reset">sort by amplitude</button>
-          <button id="btn-pause" class="toggle">pause</button>
-        </div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>Show Me the Money</h1>
+        <p class="tagline">discrete Fourier transform · ${pfft.length} rotating epicycles</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// Fourier epicycles <span class="dim" id="freq-info">${pfft.length} harmonics</span></h2>
+          <div class="stage">
+            <canvas id="fourier" aria-label="Fourier epicycles drawing yen symbol"></canvas>
+          </div>
+          <div class="actions">
+            <button id="btn-reshuffle" class="primary">reshuffle</button>
+            <button id="btn-reset">sort by amplitude</button>
+            <button id="btn-pause" class="toggle">pause</button>
+          </div>
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#fourier");
   const ctx2d = canvas.getContext("2d");
@@ -40,6 +100,11 @@ export function mount(ctx) {
   let size = 500;
   let dpr = 1;
   let rafId = 0;
+  let lastNow = 0;
+  let trailAcc = 0;
+  const CYCLE_SEC = 18;
+  const TRAIL_INTERVAL = 1 / 45;
+  const MAX_PATH = Math.ceil(CYCLE_SEC / TRAIL_INTERVAL) + 12;
 
   let colors = {};
   function syncColors() {
@@ -55,7 +120,7 @@ export function mount(ctx) {
   syncColors();
   onTheme(syncColors);
 
-  function drawFrame() {
+  function drawFrame(dt = 0) {
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.fillStyle = colors.bg;
     ctx2d.fillRect(0, 0, size, size);
@@ -106,11 +171,14 @@ export function mount(ctx) {
       ctx2d.stroke();
     }
 
-    if (!paused) {
-      path.unshift({ x, y });
-      if (path.length > 600) path.pop();
-      time += 1 / 500;
-      if (time >= 1) time -= 1;
+    if (!paused && dt > 0) {
+      time = (time + dt / CYCLE_SEC) % 1;
+      trailAcc += dt;
+      if (trailAcc >= TRAIL_INTERVAL || path.length === 0) {
+        trailAcc = 0;
+        path.unshift({ x, y });
+        if (path.length > MAX_PATH) path.pop();
+      }
     }
 
     // Traced Fourier curve
@@ -135,15 +203,24 @@ export function mount(ctx) {
     ctx2d.restore();
   }
 
-  function loop() {
+  function loop(now) {
     if (signal.aborted) return;
-    drawFrame();
+    const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0;
+    lastNow = now;
+    drawFrame(dt);
     rafId = requestAnimationFrame(loop);
   }
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    size = Math.max(200, Math.floor(r.width));
+    const stageEl = canvas.parentElement;
+    if (isTiled && stageEl) {
+      size = Math.max(120, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+    } else {
+      const r = canvas.getBoundingClientRect();
+      size = Math.max(200, Math.floor(r.width));
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
@@ -151,7 +228,7 @@ export function mount(ctx) {
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  ro.observe(isTiled ? canvas.parentElement : canvas);
   onCleanup(() => {
     ro.disconnect();
     if (rafId) cancelAnimationFrame(rafId);
@@ -166,18 +243,41 @@ export function mount(ctx) {
     terms = arr;
     path = [];
     time = 0;
+    trailAcc = 0;
   }, { signal });
 
   el.querySelector("#btn-reset").addEventListener("click", () => {
     terms = [...pfft];
     path = [];
     time = 0;
+    trailAcc = 0;
   }, { signal });
 
   pauseBtn.addEventListener("click", () => {
     paused = !paused;
     pauseBtn.textContent = paused ? "play" : "pause";
   }, { signal });
+
+  if (isTiled) {
+    mountTopicDesk(ctx, {
+      slug: "show-me-the-money",
+      tagline: MONEY_TAGLINE,
+      fkeys: MONEY_FKEYS,
+      help: MONEY_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "yen.js  yen_fft.js  ..",
+      onAction(act, { flash }) {
+        if (act === "shuffle") { el.querySelector("#btn-reshuffle").click(); flash("epicycles reshuffled", "orange"); }
+        else if (act === "sort") { el.querySelector("#btn-reset").click(); flash("sorted by amplitude", "cyan"); }
+        else if (act === "pause") { pauseBtn.click(); flash(paused ? "paused" : "playing", "yellow"); }
+      },
+      commands: {
+        shuffle(_a, { flash }) { el.querySelector("#btn-reshuffle").click(); flash("epicycles reshuffled", "orange"); },
+        sort(_a, { flash }) { el.querySelector("#btn-reset").click(); flash("sorted by amplitude", "cyan"); },
+        pause(_a, { flash }) { pauseBtn.click(); flash(paused ? "paused" : "playing", "yellow"); },
+      },
+    });
+  }
 
   resize();
   rafId = requestAnimationFrame(loop);

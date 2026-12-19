@@ -4,7 +4,8 @@
 // the flow carries away.
 //-----------------------------------------------------
 import { LBM } from "./lbm.js";
-import { KOFI } from "../js/core/retro.js";
+import { KOFI, THEME_NAMES, THEMES } from "../js/core/retro.js";
+import { promptHtml } from "../js/core/desk-frame.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
 
@@ -35,238 +36,369 @@ const mix = (a, b, t) => {
 const TIMERS = [3, 6, 12, Infinity];
 const MAX_PARTICLES = 7000;
 
+const FLUID_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Shatter", "shatter"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Reset", "reset"],
+  ["F8", "EN/CN", "lang"],
+  ["F10", "Home", "home"],
+];
+
+const FLUID_TAGLINE_SEGS = [
+  ["πάντα ῥεῖ, everything flows.  ·  draw a wall · the flow takes it apart", "dim"],
+];
+
+const FLUID_HELP = [
+  [["DRAWING", "green"]],
+  [["  drag on either canvas  ", "yellow"], ["paint solid walls into the flow", "fg"]],
+  [["  melt / shatter         ", "yellow"], ["walls burst into drifting debris", "fg"]],
+  [["  Re / Ra button         ", "yellow"], ["tune Reynolds or Rayleigh number", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help      ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme     ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Shatter   ", "cyan"], ["shatter all drawn walls now", "fg"]],
+  [["  F4  CRT       ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Reset     ", "cyan"], ["reset both sandboxes", "fg"]],
+  [["  F8  EN/CN     ", "cyan"], ["switch story language", "fg"]],
+  [["  F10 Home      ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  cd ..  home   ", "cyan"], ["return to the homepage", "fg"]],
+  [["  shatter reset ", "cyan"], ["control both simulations", "fg"]],
+  [["  lang [en|zh]  ", "cyan"], ["switch story language", "fg"]],
+  [["  font [n|+|-]  ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]  ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+  [["  crt  coffee   ", "cyan"], ["toggle CRT / open ko-fi", "fg"]],
+];
+
+const VISIBLE_CMDS = ["help", "cd", "home", "shatter", "reset", "lang", "en", "zh", "font", "theme", "crt", "coffee", "clear"];
+
+const STORY_EN = `
+  <p>
+    Stir your tea, watch smoke rise from a candle, or look down at clouds
+    from a plane window. The same few patterns turn up again and again:
+    whirls, plumes, rolls. Fluids are simple to describe and endlessly
+    hard to predict, which is why people have stared at them for
+    centuries. Leonardo da Vinci filled pages with drawings of eddies
+    behind obstacles in a stream. The two boxes beside this story hold two
+    of the most famous patterns, and you can poke both.
+  </p>
+
+  <h3>the street of whirls</h3>
+  <p>
+    Put a stick in a slow stream and the water closes smoothly behind it.
+    Speed the stream up and something odd happens. The wake starts to
+    swing, and whirls peel off, one from the left, one from the right, in
+    strict turn. They drift away in two neat rows, like footprints.
+  </p>
+  <p>
+    In 1911 a student in Göttingen, Karl Hiemenz, was trying to measure the
+    steady flow past a cylinder in a water channel. It would not hold
+    still. He polished the cylinder, he trued the channel, and the flow
+    still swung from side to side. A young Hungarian down the corridor,
+    <b>Theodore von Kármán</b>, asked him each morning whether the flow was
+    steady yet. The answer was always no. So one weekend Kármán did the
+    sums. He showed that two rows of whirls are only stable when they are
+    staggered, with the rows about 0.28 of a whirl spacing apart. The
+    wobble was not the student's fault. The wobble was the answer.
+  </p>
+  <p>
+    The pattern is now the <b>Kármán vortex street</b>. A Frenchman,
+    Henri Bénard, had already filmed those whirls in Lyon in 1908 and did
+    not care for the name. Kármán, who liked a joke, offered to call it
+    “Boulevard d'Henri Bénard” in Paris.
+  </p>
+  <p>
+    Once you know it, you see it everywhere. Wires hum in the wind because
+    each whirl gives them a small kick (Strouhal measured the note back in
+    1878). Tall chimneys wear spiral fins to break the rhythm before it
+    shakes them. From space, clouds behind a lonely island line up in the
+    same two rows, each whirl tens of kilometres wide.
+  </p>
+
+  <h3>the boiling layer</h3>
+  <p>
+    Bénard has a pattern of his own. Around 1900, in Paris, he melted a
+    film of whale wax about a millimetre thick on a hot metal plate and
+    looked down at it. The surface had broken into a honeycomb of small
+    six-sided cells, each one a little fountain: warm liquid rising in the
+    middle, cooler liquid sinking at the edges.
+  </p>
+  <p>
+    In 1916 Lord Rayleigh explained why a layer heated from below has to
+    do this. Warm fluid is lighter and wants to rise, but friction and
+    heat leaking away sideways hold it back. One number weighs the two
+    sides: the <b>Rayleigh number</b> Ra. Below a threshold the heat just
+    creeps through and nothing moves. Above it the layer rolls over. For
+    a layer between two frictionless plates, as in the box beside this text,
+    his threshold is 27π<sup>4</sup>/4, about 657.5.
+  </p>
+  <p>
+    There is a twist. Forty years later it turned out that Bénard's own
+    cells were driven mostly by surface tension, not by buoyancy. Rayleigh
+    had solved a slightly different experiment from the one that inspired
+    him. The name <b>Rayleigh–Bénard</b> stuck anyway.
+  </p>
+  <p>
+    This one is everywhere too: in a bowl of miso soup, on the grainy
+    face of the Sun, where each grain is a convection cell the size of a
+    country, and deep inside the Earth, where rock creeps round the same
+    loops and carries the continents along. In 1963 Edward Lorenz cut the
+    equations for exactly this heated layer down to three and found that
+    their solutions never repeat. That was the birth of chaos theory.
+  </p>
+
+  <h3>why it is beautiful</h3>
+  <p>
+    What makes fluids so pleasing is how little they need. Everything
+    above follows from one rule, written down by Navier in 1822 and
+    Stokes in 1845: a small parcel of fluid is pushed by pressure, dragged
+    by its neighbours, and otherwise keeps going. Nobody has yet proved
+    that these equations always have a smooth solution. A million-dollar
+    prize has been waiting for that proof since 2000.
+  </p>
+  <p>
+    And the details hardly matter. Honey creeping round a pin and air
+    rushing round a chimney draw the same picture if one number matches:
+    the <b>Reynolds number</b> Re = speed × size / viscosity. Small Re is
+    syrup. Large Re is a storm. The street of whirls lives in between.
+  </p>
+
+  <h3>how this page does it</h3>
+  <p>
+    The page does not solve those equations. It uses the <b>lattice
+    Boltzmann method</b>, born in the late 1980s, which takes a shortcut
+    through the crowd of molecules. Every square of the grid holds nine
+    numbers: how much fluid is heading each of nine ways (staying put, the
+    four sides, the four diagonals). Each tick, every number hops one
+    square in its own direction, and then the nine numbers on a square are
+    nudged towards balance. That is all. Do it hundreds of times a second
+    and whirls and plumes appear by themselves. A second set of numbers
+    carries the heat. When your drawing melts, its squares turn back into
+    fluid and leave the green dust behind.
+  </p>
+  <p class="dim">
+    This page is a small 2D cousin of xLB, a thermal lattice Boltzmann
+    solver (D3Q19, CUDA, a few GPUs) from 2016 that blew air through a
+    ventilated room. Here it all runs on the CPU in your browser.
+  </p>
+`;
+
+const STORY_ZH = `
+  <p>
+    攪一攪杯裡的茶，看蠟燭的煙慢慢升起，或者從飛機舷窗往下看雲。同樣的幾種圖案一再出現：旋渦、羽流、對流卷。流體描述起來很簡單，預測起來卻沒有盡頭，所以幾百年來人們一直盯著它看。達·芬奇畫了一頁又一頁溪水繞過障礙物時的旋渦。旁邊兩個方框，是其中最有名的兩種圖案，而且你可以親手去撥弄。
+  </p>
+
+  <h3>旋渦之街</h3>
+  <p>
+    在緩緩的溪流裡插一根木棍，水會在它身後平順地合攏。水流快一點，怪事就來了：尾流開始左右擺動，旋渦一個接一個地脫落，左邊一個，右邊一個，嚴格輪流。它們排成整齊的兩行漂走，像一串腳印。
+  </p>
+  <p>
+    1911 年，哥廷根的學生卡爾·希門茨（Karl Hiemenz）想在水槽裡測量繞過圓柱的定常流動。可水流就是靜不下來。他把圓柱磨了又磨，把水槽校了又校，它還是左右搖擺。隔壁一位年輕的匈牙利人<b>西奧多·馮·卡門</b>每天早上都問他：流動穩住了嗎？回答總是：沒有。於是某個週末，馮·卡門動手算了一遍。他證明：兩行旋渦只有交錯排列才穩定，而且兩行的間距約為同一行裡相鄰旋渦間距的 0.28 倍。擺動不是學生的錯。擺動本身就是答案。
+  </p>
+  <p>
+    這個圖案如今叫作<b>卡門渦街</b>。其實法國人亨利·貝納爾早在 1908 年就在里昂把這些旋渦拍成了電影，他對這個名字並不服氣。愛開玩笑的馮·卡門提議：在巴黎，就叫它「亨利·貝納爾大道」好了。
+  </p>
+  <p>
+    認識了它，你就會到處看見它。風中的電線會嗡嗡作響，因為每個旋渦都輕輕推它一下（斯特勞哈爾早在 1878 年就測過這個音調）。高高的煙囪外面繞著螺旋形的肋片，為的是在節拍把它搖垮之前先把節拍打亂。從太空看，孤島背風一側的雲也排成同樣的兩行，每個旋渦有幾十公里寬。
+  </p>
+
+  <h3>沸騰的薄層</h3>
+  <p>
+    貝納爾也有屬於自己的圖案。1900 年前後，他在巴黎把一層大約一毫米厚的鯨蠟放在熱金屬板上熔化，然後從上往下看。液面裂成了蜂窩一樣的六邊形小格子，每一格都是一座小噴泉：熱的液體從中間升起，涼一些的從邊緣沉下去。
+  </p>
+  <p>
+    1916 年，瑞利勳爵解釋了為什麼從下面加熱的液層非這樣不可。熱的流體更輕，想往上浮；可是黏性和向四周散掉的熱量又把它拖住。有一個數來衡量這兩方的較量，叫<b>瑞利數</b> Ra。低於某個門檻，熱量只是靜靜地傳過去，什麼都不動。超過它，整層流體就翻滾起來。對於夾在兩塊無摩擦平板之間的液層（旁邊的方框正是如此），他算出的門檻是 27π<sup>4</sup>/4，約等於 657.5。
+  </p>
+  <p>
+    故事還有個轉折。四十年後人們才發現，貝納爾當年看到的格子主要是表面張力驅動的，而不是浮力。瑞利解出的，是一個和啟發他的那個實驗略有不同的問題。不過<b>「瑞利–貝納爾」</b>這個名字還是留了下來。
+  </p>
+  <p>
+    這種圖案同樣無處不在：在一碗味噌湯裡；在太陽粒狀的表面上，每一顆「米粒」都是一個有一個國家那麼大的對流胞；也在地球深處，岩石沿著同樣的環路緩緩蠕動，馱著大陸一起走。1963 年，愛德華·洛倫茲把描述這層受熱流體的方程砍到只剩三個，發現它們的解永不重複。混沌理論由此誕生。
+  </p>
+
+  <h3>它為什麼美</h3>
+  <p>
+    流體讓人著迷，是因為它需要的東西太少了。上面的一切都出自同一條規則，由納維在 1822 年、斯托克斯在 1845 年寫下：一小團流體被壓力推著，被鄰居拖著，除此之外就保持原來的運動。至今沒有人能證明這組方程總有光滑的解。一百萬美元的獎金從 2000 年起就在等這個證明。
+  </p>
+  <p>
+    而且細節幾乎無關緊要。蜂蜜慢慢繞過一根針，空氣呼嘯著繞過一座煙囪，只要一個數相同，畫出的就是同一幅圖。這個數叫<b>雷諾數</b> Re = 速度 × 尺寸 / 黏度。Re 小，是糖漿；Re 大，是風暴。渦街就住在兩者之間。
+  </p>
+
+  <h3>這個頁面怎麼算</h3>
+  <p>
+    這個頁面並不去解那組方程。它用的是 1980 年代末誕生的<b>格子玻爾茲曼方法</b>，從分子的人群裡抄了條近路。網格的每個小方格裡存著九個數：流體朝九個方向（原地不動、上下左右、四個對角）各走多少。每一拍，每個數沿自己的方向跳一格，然後同一格裡的九個數被朝著平衡輕輕推一把。就這麼多。每秒做上幾百次，旋渦和羽流就自己長出來了。另一組數用同樣的辦法攜帶熱量。你畫的障礙物融化時，它佔的方格變回流體，留下那些綠色的塵埃。
+  </p>
+  <p class="dim">
+    這個頁面是 xLB 的二維小表親。xLB 是 2016 年的一個熱格子玻爾茲曼求解器（D3Q19、CUDA、幾塊 GPU），用來模擬房間裡的通風氣流。這裡的一切都在你瀏覽器的 CPU 上運行。
+  </p>
+`;
+
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const {
+    el,
+    retro,
+    signal,
+    onCleanup,
+    onTheme,
+    onBeforeLeave,
+    navigate,
+    look,
+    deskFrame,
+    animateBottom,
+    entryCommand,
+  } = ctx;
 
-  el.innerHTML = `
-    <header>
-      <h1 id="banner">πάντα ῥεῖ, everything flows.</h1>
-      <p class="tagline">draw a wall · the flow takes it apart</p>
-    </header>
+  const isTiled = look === "desk" && Boolean(deskFrame);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let currentLang = "en";
+  try { if (localStorage.getItem("fluid-lang") === "zh") currentLang = "zh"; } catch (e) { /* ignore */ }
 
-    <main>
-      <section class="panel">
-        <h2>// channel flow <span class="dim">draw anywhere</span></h2>
-        <div class="stage">
-          <canvas id="channel"></canvas>
-          <span class="hint" id="hint-channel">✎ draw here</span>
-        </div>
-        <div class="actions main-actions">
-          <button id="ch-shatter" class="primary">shatter now</button>
-          <button id="ch-timer" class="toggle">melt 3s</button>
-          <button id="ch-re" class="toggle">Re 300</button>
-          <button id="ch-reset">reset</button>
-        </div>
-        <p class="legend" id="ch-legend">
-          <span class="c">■ spins clockwise</span>
-          <span class="o">■ spins counter-clockwise</span>
-          <span class="g">■ obstacles &amp; debris</span>
-        </p>
-        <p class="status" id="ch-status"></p>
-      </section>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="fluid-desk-shell">
+        <div class="fluid-tiled">
+          <div class="fluid-left">
+            <section class="panel fluid-sim-panel">
+              <div class="panel-head">
+                <span class="title-box">channel flow</span>
+                <span class="hint-box">draw anywhere</span>
+              </div>
+              <div class="stage">
+                <canvas id="channel"></canvas>
+                <span class="hint" id="hint-channel">✎ draw here</span>
+              </div>
+              <div class="panel-bar">
+                <div class="actions main-actions">
+                  <button id="ch-shatter" class="primary">shatter</button>
+                  <button id="ch-timer" class="toggle">melt 3s</button>
+                  <button id="ch-re" class="toggle">Re 300</button>
+                  <button id="ch-reset">reset</button>
+                </div>
+                <p class="meta-line">
+                  <span class="legend" id="ch-legend">
+                    <span class="c">■ cw</span>
+                    <span class="o">■ ccw</span>
+                    <span class="g">■ wall</span>
+                  </span>
+                  <span class="status" id="ch-status"></span>
+                </p>
+              </div>
+            </section>
 
-      <section class="panel">
-        <h2>// Rayleigh–Bénard <span class="dim">hot floor, cold lid</span></h2>
-        <div class="stage">
-          <canvas id="convection"></canvas>
-          <span class="hint" id="hint-convection">✎ draw here</span>
-        </div>
-        <div class="actions main-actions">
-          <button id="rb-shatter" class="primary">shatter now</button>
-          <button id="rb-timer" class="toggle">melt 3s</button>
-          <button id="rb-ra" class="toggle">Ra 1e6</button>
-          <button id="rb-reset">reset</button>
-        </div>
-        <p class="legend">
-          <span class="o">■ hot</span>
-          <span class="c">■ cold</span>
-          <span class="g">■ obstacles &amp; debris</span>
-        </p>
-        <p class="status" id="rb-status"></p>
-      </section>
+            <section class="panel fluid-sim-panel">
+              <div class="panel-head">
+                <span class="title-box">Rayleigh–Bénard</span>
+                <span class="hint-box">hot floor, cold lid</span>
+              </div>
+              <div class="stage">
+                <canvas id="convection"></canvas>
+                <span class="hint" id="hint-convection">✎ draw here</span>
+              </div>
+              <div class="panel-bar">
+                <div class="actions main-actions">
+                  <button id="rb-shatter" class="primary">shatter</button>
+                  <button id="rb-timer" class="toggle">melt 3s</button>
+                  <button id="rb-ra" class="toggle">Ra 1e6</button>
+                  <button id="rb-reset">reset</button>
+                </div>
+                <p class="meta-line">
+                  <span class="legend">
+                    <span class="o">■ hot</span>
+                    <span class="c">■ cold</span>
+                    <span class="g">■ wall</span>
+                  </span>
+                  <span class="status" id="rb-status"></span>
+                </p>
+              </div>
+            </section>
+          </div>
 
-      <section class="panel notes" id="notes">
-        <h2>
-          <span id="notes-title">// the story</span>
-          <span class="tabs" role="tablist">
-            <button id="tab-en" class="tab on" role="tab" aria-selected="true" aria-controls="text-en">English</button>
-            <button id="tab-zh" class="tab" role="tab" aria-selected="false" aria-controls="text-zh">中文</button>
-          </span>
-        </h2>
-
-        <div id="text-en" lang="en" role="tabpanel">
-          <p>
-            Stir your tea, watch smoke rise from a candle, or look down at clouds
-            from a plane window. The same few patterns turn up again and again:
-            whirls, plumes, rolls. Fluids are simple to describe and endlessly
-            hard to predict, which is why people have stared at them for
-            centuries. Leonardo da Vinci filled pages with drawings of eddies
-            behind obstacles in a stream. The two boxes above hold two of the most
-            famous patterns, and you can poke both.
-          </p>
-
-          <h3>the street of whirls</h3>
-          <p>
-            Put a stick in a slow stream and the water closes smoothly behind it.
-            Speed the stream up and something odd happens. The wake starts to
-            swing, and whirls peel off, one from the left, one from the right, in
-            strict turn. They drift away in two neat rows, like footprints.
-          </p>
-          <p>
-            In 1911 a student in Göttingen, Karl Hiemenz, was trying to measure the
-            steady flow past a cylinder in a water channel. It would not hold
-            still. He polished the cylinder, he trued the channel, and the flow
-            still swung from side to side. A young Hungarian down the corridor,
-            <b>Theodore von Kármán</b>, asked him each morning whether the flow was
-            steady yet. The answer was always no. So one weekend Kármán did the
-            sums. He showed that two rows of whirls are only stable when they are
-            staggered, with the rows about 0.28 of a whirl spacing apart. The
-            wobble was not the student's fault. The wobble was the answer.
-          </p>
-          <p>
-            The pattern is now the <b>Kármán vortex street</b>. A Frenchman,
-            Henri Bénard, had already filmed those whirls in Lyon in 1908 and did
-            not care for the name. Kármán, who liked a joke, offered to call it
-            “Boulevard d'Henri Bénard” in Paris.
-          </p>
-          <p>
-            Once you know it, you see it everywhere. Wires hum in the wind because
-            each whirl gives them a small kick (Strouhal measured the note back in
-            1878). Tall chimneys wear spiral fins to break the rhythm before it
-            shakes them. From space, clouds behind a lonely island line up in the
-            same two rows, each whirl tens of kilometres wide.
-          </p>
-
-          <h3>the boiling layer</h3>
-          <p>
-            Bénard has a pattern of his own. Around 1900, in Paris, he melted a
-            film of whale wax about a millimetre thick on a hot metal plate and
-            looked down at it. The surface had broken into a honeycomb of small
-            six-sided cells, each one a little fountain: warm liquid rising in the
-            middle, cooler liquid sinking at the edges.
-          </p>
-          <p>
-            In 1916 Lord Rayleigh explained why a layer heated from below has to
-            do this. Warm fluid is lighter and wants to rise, but friction and
-            heat leaking away sideways hold it back. One number weighs the two
-            sides: the <b>Rayleigh number</b> Ra. Below a threshold the heat just
-            creeps through and nothing moves. Above it the layer rolls over. For
-            a layer between two frictionless plates, as in the box above, his
-            threshold is 27π<sup>4</sup>/4, about 657.5.
-          </p>
-          <p>
-            There is a twist. Forty years later it turned out that Bénard's own
-            cells were driven mostly by surface tension, not by buoyancy. Rayleigh
-            had solved a slightly different experiment from the one that inspired
-            him. The name <b>Rayleigh–Bénard</b> stuck anyway.
-          </p>
-          <p>
-            This one is everywhere too: in a bowl of miso soup, on the grainy
-            face of the Sun, where each grain is a convection cell the size of a
-            country, and deep inside the Earth, where rock creeps round the same
-            loops and carries the continents along. In 1963 Edward Lorenz cut the
-            equations for exactly this heated layer down to three and found that
-            their solutions never repeat. That was the birth of chaos theory.
-          </p>
-
-          <h3>why it is beautiful</h3>
-          <p>
-            What makes fluids so pleasing is how little they need. Everything
-            above follows from one rule, written down by Navier in 1822 and
-            Stokes in 1845: a small parcel of fluid is pushed by pressure, dragged
-            by its neighbours, and otherwise keeps going. Nobody has yet proved
-            that these equations always have a smooth solution. A million-dollar
-            prize has been waiting for that proof since 2000.
-          </p>
-          <p>
-            And the details hardly matter. Honey creeping round a pin and air
-            rushing round a chimney draw the same picture if one number matches:
-            the <b>Reynolds number</b> Re = speed × size / viscosity. Small Re is
-            syrup. Large Re is a storm. The street of whirls lives in between.
-          </p>
-
-          <h3>how this page does it</h3>
-          <p>
-            The page does not solve those equations. It uses the <b>lattice
-            Boltzmann method</b>, born in the late 1980s, which takes a shortcut
-            through the crowd of molecules. Every square of the grid holds nine
-            numbers: how much fluid is heading each of nine ways (staying put, the
-            four sides, the four diagonals). Each tick, every number hops one
-            square in its own direction, and then the nine numbers on a square are
-            nudged towards balance. That is all. Do it hundreds of times a second
-            and whirls and plumes appear by themselves. A second set of numbers
-            carries the heat. When your drawing melts, its squares turn back into
-            fluid and leave the green dust behind.
-          </p>
-          <p class="dim">
-            This page is a small 2D cousin of xLB, a thermal lattice Boltzmann
-            solver (D3Q19, CUDA, a few GPUs) from 2016 that blew air through a
-            ventilated room. Here it all runs on the CPU in your browser.
-          </p>
-          <p class="coffee">
-            If you enjoyed this page, please consider buying me a coffee.<br />
-            <a class="kofi" href="${KOFI}" target="_blank" rel="noopener">☕ ko-fi.com/ylabz</a>
-          </p>
+          <section class="panel notes" id="notes">
+            <div class="panel-head">
+              <span class="title-box" id="notes-title">the story</span>
+              <span class="tabs" role="tablist">
+                <button id="tab-en" class="tab on" role="tab" aria-selected="true" aria-controls="text-en">EN</button>
+                <button id="tab-zh" class="tab" role="tab" aria-selected="false" aria-controls="text-zh">CN</button>
+              </span>
+            </div>
+            <div class="story-body">
+              <div id="text-en" lang="en" role="tabpanel">${STORY_EN}</div>
+              <div id="text-zh" lang="zh-Hant" role="tabpanel" hidden>${STORY_ZH}</div>
+            </div>
+          </section>
         </div>
 
-        <div id="text-zh" lang="zh-Hant" role="tabpanel" hidden>
-          <p>
-            攪一攪杯裡的茶，看蠟燭的煙慢慢升起，或者從飛機舷窗往下看雲。同樣的幾種圖案一再出現：旋渦、羽流、對流卷。流體描述起來很簡單，預測起來卻沒有盡頭，所以幾百年來人們一直盯著它看。達·芬奇畫了一頁又一頁溪水繞過障礙物時的旋渦。上面兩個方框，是其中最有名的兩種圖案，而且你可以親手去撥弄。
-          </p>
+        <div class="fluid-prompt-line" id="fluid-prompt" aria-label="Terminal prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1 id="banner">πάντα ῥεῖ, everything flows.</h1>
+        <p class="tagline">draw a wall · the flow takes it apart</p>
+      </header>
 
-          <h3>旋渦之街</h3>
-          <p>
-            在緩緩的溪流裡插一根木棍，水會在它身後平順地合攏。水流快一點，怪事就來了：尾流開始左右擺動，旋渦一個接一個地脫落，左邊一個，右邊一個，嚴格輪流。它們排成整齊的兩行漂走，像一串腳印。
+      <main>
+        <section class="panel">
+          <h2 class="tui-heading"><span class="title-box">channel flow</span><span class="hint-box">draw anywhere</span></h2>
+          <div class="stage">
+            <canvas id="channel"></canvas>
+            <span class="hint" id="hint-channel">✎ draw here</span>
+          </div>
+          <div class="actions main-actions">
+            <button id="ch-shatter" class="primary">shatter now</button>
+            <button id="ch-timer" class="toggle">melt 3s</button>
+            <button id="ch-re" class="toggle">Re 300</button>
+            <button id="ch-reset">reset</button>
+          </div>
+          <p class="legend" id="ch-legend">
+            <span class="c">■ spins clockwise</span>
+            <span class="o">■ spins counter-clockwise</span>
+            <span class="g">■ obstacles &amp; debris</span>
           </p>
-          <p>
-            1911 年，哥廷根的學生卡爾·希門茨（Karl Hiemenz）想在水槽裡測量繞過圓柱的定常流動。可水流就是靜不下來。他把圓柱磨了又磨，把水槽校了又校，它還是左右搖擺。隔壁一位年輕的匈牙利人<b>西奧多·馮·卡門</b>每天早上都問他：流動穩住了嗎？回答總是：沒有。於是某個週末，馮·卡門動手算了一遍。他證明：兩行旋渦只有交錯排列才穩定，而且兩行的間距約為同一行裡相鄰旋渦間距的 0.28 倍。擺動不是學生的錯。擺動本身就是答案。
-          </p>
-          <p>
-            這個圖案如今叫作<b>卡門渦街</b>。其實法國人亨利·貝納爾早在 1908 年就在里昂把這些旋渦拍成了電影，他對這個名字並不服氣。愛開玩笑的馮·卡門提議：在巴黎，就叫它「亨利·貝納爾大道」好了。
-          </p>
-          <p>
-            認識了它，你就會到處看見它。風中的電線會嗡嗡作響，因為每個旋渦都輕輕推它一下（斯特勞哈爾早在 1878 年就測過這個音調）。高高的煙囪外面繞著螺旋形的肋片，為的是在節拍把它搖垮之前先把節拍打亂。從太空看，孤島背風一側的雲也排成同樣的兩行，每個旋渦有幾十公里寬。
-          </p>
+          <p class="status" id="ch-status"></p>
+        </section>
 
-          <h3>沸騰的薄層</h3>
-          <p>
-            貝納爾也有屬於自己的圖案。1900 年前後，他在巴黎把一層大約一毫米厚的鯨蠟放在熱金屬板上熔化，然後從上往下看。液面裂成了蜂窩一樣的六邊形小格子，每一格都是一座小噴泉：熱的液體從中間升起，涼一些的從邊緣沉下去。
+        <section class="panel">
+          <h2 class="tui-heading"><span class="title-box">Rayleigh–Bénard</span><span class="hint-box">hot floor, cold lid</span></h2>
+          <div class="stage">
+            <canvas id="convection"></canvas>
+            <span class="hint" id="hint-convection">✎ draw here</span>
+          </div>
+          <div class="actions main-actions">
+            <button id="rb-shatter" class="primary">shatter now</button>
+            <button id="rb-timer" class="toggle">melt 3s</button>
+            <button id="rb-ra" class="toggle">Ra 1e6</button>
+            <button id="rb-reset">reset</button>
+          </div>
+          <p class="legend">
+            <span class="o">■ hot</span>
+            <span class="c">■ cold</span>
+            <span class="g">■ obstacles &amp; debris</span>
           </p>
-          <p>
-            1916 年，瑞利勳爵解釋了為什麼從下面加熱的液層非這樣不可。熱的流體更輕，想往上浮；可是黏性和向四周散掉的熱量又把它拖住。有一個數來衡量這兩方的較量，叫<b>瑞利數</b> Ra。低於某個門檻，熱量只是靜靜地傳過去，什麼都不動。超過它，整層流體就翻滾起來。對於夾在兩塊無摩擦平板之間的液層（上面的方框正是如此），他算出的門檻是 27π<sup>4</sup>/4，約等於 657.5。
-          </p>
-          <p>
-            故事還有個轉折。四十年後人們才發現，貝納爾當年看到的格子主要是表面張力驅動的，而不是浮力。瑞利解出的，是一個和啟發他的那個實驗略有不同的問題。不過<b>「瑞利–貝納爾」</b>這個名字還是留了下來。
-          </p>
-          <p>
-            這種圖案同樣無處不在：在一碗味噌湯裡；在太陽粒狀的表面上，每一顆「米粒」都是一個有一個國家那麼大的對流胞；也在地球深處，岩石沿著同樣的環路緩緩蠕動，馱著大陸一起走。1963 年，愛德華·洛倫茲把描述這層受熱流體的方程砍到只剩三個，發現它們的解永不重複。混沌理論由此誕生。
-          </p>
+          <p class="status" id="rb-status"></p>
+        </section>
 
-          <h3>它為什麼美</h3>
-          <p>
-            流體讓人著迷，是因為它需要的東西太少了。上面的一切都出自同一條規則，由納維在 1822 年、斯托克斯在 1845 年寫下：一小團流體被壓力推著，被鄰居拖著，除此之外就保持原來的運動。至今沒有人能證明這組方程總有光滑的解。一百萬美元的獎金從 2000 年起就在等這個證明。
-          </p>
-          <p>
-            而且細節幾乎無關緊要。蜂蜜慢慢繞過一根針，空氣呼嘯著繞過一座煙囪，只要一個數相同，畫出的就是同一幅圖。這個數叫<b>雷諾數</b> Re = 速度 × 尺寸 / 黏度。Re 小，是糖漿；Re 大，是風暴。渦街就住在兩者之間。
-          </p>
+        <section class="panel notes" id="notes">
+          <h2 class="tui-heading">
+            <span class="title-box" id="notes-title">the story</span>
+            <span class="tabs" role="tablist">
+              <button id="tab-en" class="tab on" role="tab" aria-selected="true" aria-controls="text-en">English</button>
+              <button id="tab-zh" class="tab" role="tab" aria-selected="false" aria-controls="text-zh">CN</button>
+            </span>
+          </h2>
+          <div id="text-en" lang="en" role="tabpanel">${STORY_EN}</div>
+          <div id="text-zh" lang="zh-Hant" role="tabpanel" hidden>${STORY_ZH}</div>
+        </section>
+      </main>
 
-          <h3>這個頁面怎麼算</h3>
-          <p>
-            這個頁面並不去解那組方程。它用的是 1980 年代末誕生的<b>格子玻爾茲曼方法</b>，從分子的人群裡抄了條近路。網格的每個小方格裡存著九個數：流體朝九個方向（原地不動、上下左右、四個對角）各走多少。每一拍，每個數沿自己的方向跳一格，然後同一格裡的九個數被朝著平衡輕輕推一把。就這麼多。每秒做上幾百次，旋渦和羽流就自己長出來了。另一組數用同樣的辦法攜帶熱量。你畫的障礙物融化時，它佔的方格變回流體，留下那些綠色的塵埃。
-          </p>
-          <p class="dim">
-            這個頁面是 xLB 的二維小表親。xLB 是 2016 年的一個熱格子玻爾茲曼求解器（D3Q19、CUDA、幾塊 GPU），用來模擬房間裡的通風氣流。這裡的一切都在你瀏覽器的 CPU 上運行。
-          </p>
-          <p class="coffee">
-            如果你喜歡這個頁面，歡迎請我喝杯咖啡。<br />
-            <a class="kofi" href="${KOFI}" target="_blank" rel="noopener">☕ ko-fi.com/ylabz</a>
-          </p>
-        </div>
-      </section>
-    </main>
-
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const $ = id => el.querySelector("#" + id);
   const C = {
@@ -315,7 +447,10 @@ export function mount(ctx) {
       this.off.height = ny;
       this.octx = this.off.getContext("2d");
       this.ctx = this.canvas.getContext("2d");
-      this.canvas.style.aspectRatio = `${nx} / ${ny}`;
+      this.stage = this.canvas.parentElement;
+      if (!isTiled) {
+        this.canvas.style.aspectRatio = `${nx} / ${ny}`;
+      }
       this.objects = new Map();
       this.nextId = 1;
       this.particles = [];
@@ -328,7 +463,7 @@ export function mount(ctx) {
 
       this.resize();
       const ro = new ResizeObserver(() => this.resize());
-      ro.observe(this.canvas);
+      ro.observe(isTiled ? this.stage : this.canvas);
       const io = new IntersectionObserver(es => { this.visible = es[0].isIntersecting; });
       io.observe(this.canvas);
       onCleanup(() => { ro.disconnect(); io.disconnect(); });
@@ -339,6 +474,24 @@ export function mount(ctx) {
 
     resize() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (isTiled && this.stage) {
+        const sw = Math.max(1, this.stage.clientWidth);
+        const sh = Math.max(1, this.stage.clientHeight);
+        const aspect = this.sim.nx / this.sim.ny;
+        let dw = sw;
+        let dh = sw / aspect;
+        if (dh > sh) {
+          dh = sh;
+          dw = sh * aspect;
+        }
+        dw = Math.max(1, Math.floor(dw));
+        dh = Math.max(1, Math.floor(dh));
+        this.canvas.style.width = dw + "px";
+        this.canvas.style.height = dh + "px";
+        this.canvas.width = Math.max(1, Math.round(dw * dpr));
+        this.canvas.height = Math.max(1, Math.round(dh * dpr));
+        return;
+      }
       const w = this.canvas.clientWidth;
       const h = this.canvas.clientHeight;
       this.canvas.width = Math.max(1, Math.round(w * dpr));
@@ -603,19 +756,249 @@ export function mount(ctx) {
   };
 
   function showLang(lang) {
+    currentLang = lang === "zh" ? "zh" : "en";
     for (const l of ["en", "zh"]) {
-      const on = l === lang;
+      const on = l === currentLang;
       const tab = $("tab-" + l);
       $("text-" + l).hidden = !on;
       tab.classList.toggle("on", on);
       tab.setAttribute("aria-selected", on);
     }
-    $("notes-title").textContent = lang === "zh" ? "// 故事" : "// the story";
-    try { localStorage.setItem("fluid-lang", lang); } catch (e) { /* private mode */ }
+    $("notes-title").textContent = "the story";
+    try { localStorage.setItem("fluid-lang", currentLang); } catch (e) { /* private mode */ }
   }
   $("tab-en").onclick = () => showLang("en");
   $("tab-zh").onclick = () => showLang("zh");
-  try { if (localStorage.getItem("fluid-lang") === "zh") showLang("zh"); } catch (e) { /* ignore */ }
+  showLang(currentLang);
+
+  // ---------- desktop tiled terminal prompt, F-keys, help & auto-type ----------
+  if (isTiled) {
+    const promptEl = $("fluid-prompt");
+    let input = "";
+    let hideCursor = false;
+    let feedback = "";
+    let feedbackColor = "green";
+    let feedbackTimer = 0;
+    let typingAway = false;
+    let userTypedHome = false;
+    const timers = new Set();
+
+    onCleanup(() => {
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      for (const id of timers) clearTimeout(id);
+      timers.clear();
+    });
+
+    const renderPrompt = () => {
+      if (feedback && !input) {
+        promptEl.innerHTML =
+          promptHtml("~/fluid", "", { cursor: false }) +
+          `<span class="f-${feedbackColor}">${feedback}</span>`;
+      } else {
+        promptEl.innerHTML = promptHtml("~/fluid", input, { cursor: !hideCursor });
+      }
+    };
+
+    const flash = (msg, color = "green") => {
+      feedback = msg;
+      feedbackColor = color;
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      renderPrompt();
+      feedbackTimer = setTimeout(() => {
+        feedback = "";
+        if (!signal.aborted) renderPrompt();
+      }, 2200);
+    };
+
+    const nap = ms => new Promise(resolve => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        resolve();
+      }, ms);
+      timers.add(id);
+    });
+
+    const runAction = act => {
+      if (typingAway) return;
+      if (act === "help") {
+        deskFrame.showDialog("HELP — /fluid/", FLUID_HELP);
+      } else if (act === "theme") {
+        retro.nextTheme();
+        flash("theme: " + retro.theme, "green");
+      } else if (act === "shatter") {
+        channel.shatterAll();
+        convection.shatterAll();
+        flash("shattered all walls", "orange");
+      } else if (act === "crt") {
+        retro.applyCrt(!retro.crt);
+        flash("crt effects " + (retro.crt ? "on" : "off"), "green");
+      } else if (act === "reset") {
+        channel.reset();
+        convection.reset();
+        flash("sandboxes reset", "cyan");
+      } else if (act === "lang") {
+        showLang(currentLang === "en" ? "zh" : "en");
+        flash("story: " + (currentLang === "zh" ? "CN" : "EN"), "cyan");
+      } else if (act === "home") {
+        navigate("");
+      }
+    };
+
+    const exec = line => {
+      const words = line.trim().split(/\s+/);
+      const cmd = words[0].toLowerCase();
+      const arg = (words[1] || "").toLowerCase();
+
+      if (cmd === "cd" && (!arg || arg === ".." || arg === "~" || arg === "/" || arg === "home")) {
+        userTypedHome = true;
+        navigate("");
+      } else if (cmd === "home" || cmd === "back" || cmd === "exit" || cmd === "q" || cmd === "quit") {
+        userTypedHome = true;
+        navigate("");
+      } else if (cmd === "help" || cmd === "?" || cmd === "man") {
+        runAction("help");
+      } else if (cmd === "shatter" || cmd === "melt") {
+        runAction("shatter");
+      } else if (cmd === "reset") {
+        runAction("reset");
+      } else if (cmd === "lang") {
+        if (arg === "zh" || arg === "en") showLang(arg);
+        else showLang(currentLang === "en" ? "zh" : "en");
+        flash("story: " + (currentLang === "zh" ? "CN" : "EN"), "cyan");
+      } else if (cmd === "zh" || cmd === "en") {
+        showLang(cmd);
+        flash("story: " + (currentLang === "zh" ? "CN" : "EN"), "cyan");
+      } else if (cmd === "theme" || cmd === "themes") {
+        if (!arg) {
+          runAction("theme");
+        } else if (THEMES[arg]) {
+          retro.applyTheme(arg);
+          flash("theme: " + retro.theme, "green");
+        } else {
+          flash("theme: " + THEME_NAMES.join(" | "), "red");
+        }
+      } else if (cmd === "font" || cmd === "fontsize" || cmd === "fs") {
+        if (!arg) {
+          const mode = retro.fontSize === null ? "auto" : "custom";
+          flash(`font: ${deskFrame.fs}px (${mode}) — try 'font 14', '+', '-', or 'auto'`, "cyan");
+        } else {
+          const res = retro.setFontSize(arg);
+          if (!res.ok) flash("font: use 10-32, +, -, or auto", "red");
+          else flash(`font size: ${res.fs}px${res.mode === "auto" ? " (auto)" : ""}`, "green");
+        }
+      } else if (cmd === "crt") {
+        runAction("crt");
+      } else if (cmd === "coffee" || cmd === "kofi") {
+        window.open(KOFI, "_blank", "noopener");
+        flash("opening ko-fi.com/ylabz ...", "magenta");
+      } else if (cmd === "clear" || cmd === "cls") {
+        feedback = "";
+        renderPrompt();
+      } else if (cmd === "pwd") {
+        flash("/topics/fluid", "fg");
+      } else if (cmd === "ls") {
+        flash("channel.lbm  convection.lbm  story.md  ..", "cyan");
+      } else if (cmd === "whoami") {
+        flash("guest (fluid curious)", "fg");
+      } else {
+        flash("sh: " + words[0] + ": command not found. try 'help' or 'cd ..'", "red");
+      }
+    };
+
+    const complete = () => {
+      if (!input) return;
+      const hits = VISIBLE_CMDS.filter(c => c.startsWith(input.toLowerCase()));
+      if (hits.length === 1) {
+        input = hits[0] + (hits[0] === "cd" || hits[0] === "theme" || hits[0] === "lang" || hits[0] === "font" ? " " : "");
+      } else if (hits.length > 1) {
+        let common = hits[0];
+        for (const h of hits) while (!h.startsWith(common)) common = common.slice(0, -1);
+        input = common;
+        flash(hits.join("  "), "dim");
+      }
+    };
+
+    onBeforeLeave(async (targetRoute) => {
+      if (!targetRoute || targetRoute.kind !== "home") return;
+      typingAway = true;
+      feedback = "";
+
+      if (userTypedHome || reducedMotion) {
+        input = input || "cd ..";
+        hideCursor = true;
+        renderPrompt();
+        return;
+      }
+
+      const cmd = "cd ..";
+      input = "";
+      hideCursor = false;
+      renderPrompt();
+      for (let k = 1; k <= cmd.length; k++) {
+        if (signal.aborted) return;
+        input = cmd.slice(0, k);
+        renderPrompt();
+        await nap(32);
+      }
+      hideCursor = true;
+      renderPrompt();
+      await nap(70);
+    });
+
+    const onKey = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typingAway) { e.preventDefault(); return; }
+      if (deskFrame.isDialogOpen()) {
+        e.preventDefault();
+        deskFrame.hideDialog({ notify: true });
+        return;
+      }
+      const fkey = FLUID_FKEYS.find(f => f[0] === e.key);
+      if (fkey) {
+        e.preventDefault();
+        runAction(fkey[2]);
+        return;
+      }
+      const k = e.key;
+      if (k === "Enter") {
+        const line = input.trim();
+        input = "";
+        feedback = "";
+        if (line) exec(line);
+        renderPrompt();
+        e.preventDefault();
+      } else if (k === "Backspace") {
+        input = input.slice(0, -1);
+        feedback = "";
+        renderPrompt();
+        e.preventDefault();
+      } else if (k === "Escape") {
+        input = "";
+        feedback = "";
+        renderPrompt();
+        e.preventDefault();
+      } else if (k === "Tab") {
+        complete();
+        renderPrompt();
+        e.preventDefault();
+      } else if (k.length === 1 && input.length < 70) {
+        input += k;
+        feedback = "";
+        renderPrompt();
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener("keydown", onKey, { signal });
+
+    deskFrame.setBottom({
+      hintSegs: FLUID_TAGLINE_SEGS,
+      fkeys: FLUID_FKEYS,
+      onAction: runAction,
+      animate: animateBottom,
+    });
+    renderPrompt();
+  }
 
   const stCh = $("ch-status");
   const stRb = $("rb-status");
@@ -633,11 +1016,17 @@ export function mount(ctx) {
     if (now - statusAt > 400) {
       statusAt = now;
       const pump = channel.sim.pump;
-      stCh.textContent = `Re ${Math.round(RE_U * RE_D / channel.sim.nu)} · ` +
-        (pump < 0.9 ? `pump ${Math.round(pump * 100)}% · ` : "") +
-        `${fmt(channel.particles.length)} debris · ${fmt(channel.stepsPerSec)} steps/s`;
-      stRb.textContent = `Ra ${convection.Ra.toExponential(0).replace("e+", "e")} · Pr ${PR} · ` +
-        `${fmt(convection.particles.length)} debris · ${fmt(convection.stepsPerSec)} steps/s`;
+      stCh.textContent = isTiled
+        ? `Re ${Math.round(RE_U * RE_D / channel.sim.nu)}` +
+          (pump < 0.9 ? ` · ${Math.round(pump * 100)}%` : "") +
+          ` · ${fmt(channel.particles.length)} pts · ${fmt(channel.stepsPerSec)}/s`
+        : `Re ${Math.round(RE_U * RE_D / channel.sim.nu)} · ` +
+          (pump < 0.9 ? `pump ${Math.round(pump * 100)}% · ` : "") +
+          `${fmt(channel.particles.length)} debris · ${fmt(channel.stepsPerSec)} steps/s`;
+      stRb.textContent = isTiled
+        ? `Ra ${convection.Ra.toExponential(0).replace("e+", "e")} · ${fmt(convection.particles.length)} pts · ${fmt(convection.stepsPerSec)}/s`
+        : `Ra ${convection.Ra.toExponential(0).replace("e+", "e")} · Pr ${PR} · ` +
+          `${fmt(convection.particles.length)} debris · ${fmt(convection.stepsPerSec)} steps/s`;
     }
     rafId = requestAnimationFrame(frame);
   }

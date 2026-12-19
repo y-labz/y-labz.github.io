@@ -76,17 +76,25 @@ function hexToRgb(hex) {
 }
 
 const listeners = new Set();
+const fontListeners = new Set();
 const images = {};
 
 export const retro = {
   theme: "tokyo",
   look: "",      // "" on desktop, "scroll" on phone
   crt: true,
+  fontSize: null, // null = auto (~88% fill, [12, 24]), or even integer in [10, 32]
 
   // Subscribe to palette changes; returns an unsubscribe function.
   onTheme(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);
+  },
+
+  // Subscribe to font size changes; returns an unsubscribe function.
+  onFontSize(fn) {
+    fontListeners.add(fn);
+    return () => fontListeners.delete(fn);
   },
 
   color(key) {
@@ -143,8 +151,7 @@ export const retro = {
     return window.matchMedia("(max-width: 760px), (max-height: 440px)").matches ? "scroll" : "";
   },
 
-  fitDesk() {
-    if (retro.look) return null;
+  maxDeskFs() {
     const chromeW = 80;
     const chromeH = 106;
     let fs = Math.floor(Math.min(
@@ -152,14 +159,72 @@ export const retro = {
       (window.innerHeight - chromeH) / DESK_ROWS
     ));
     fs -= fs % 2;
-    fs = Math.max(10, Math.min(40, fs));
+    return Math.max(10, Math.min(40, fs));
+  },
+
+  autoDeskFs(maxFs = retro.maxDeskFs()) {
+    const targetW = window.innerWidth * 0.88 - 32;
+    const targetH = window.innerHeight * 0.88 - 58;
+    let fs = Math.floor(Math.min(
+      targetW / (DESK_COLS / 2),
+      targetH / DESK_ROWS
+    ));
+    fs -= fs % 2;
+    return Math.min(maxFs, Math.max(12, Math.min(24, fs)));
+  },
+
+  fitDesk() {
+    if (retro.look) return null;
+    const maxFs = retro.maxDeskFs();
+    let fs;
+    if (retro.fontSize !== null && Number.isFinite(retro.fontSize)) {
+      fs = Math.round(retro.fontSize);
+      fs -= fs % 2;
+      fs = Math.max(10, Math.min(32, maxFs, fs));
+    } else {
+      fs = retro.autoDeskFs(maxFs);
+    }
     const winW = DESK_COLS * (fs / 2) + 28 + 4;
     const winH = DESK_ROWS * fs + 26 + 28 + 4;
     const root = document.documentElement;
     root.style.setProperty("--desk-fs", fs + "px");
     root.style.setProperty("--win-w", winW + "px");
     root.style.setProperty("--win-h", winH + "px");
-    return { fs, winW, winH };
+    return { fs, winW, winH, maxFs };
+  },
+
+  setFontSize(arg) {
+    const maxFs = retro.maxDeskFs();
+    const cur = retro.fontSize !== null ? Math.min(32, maxFs, retro.fontSize) : retro.autoDeskFs(maxFs);
+    const raw = arg === null || arg === undefined ? "" : String(arg).trim().toLowerCase();
+    let next = null;
+    let mode = "custom";
+
+    if (!raw || raw === "auto" || raw === "reset" || raw === "default") {
+      next = null;
+      mode = "auto";
+    } else if (raw === "+" || raw === "up" || raw === "bigger" || raw === "inc") {
+      next = Math.min(32, maxFs, cur + 2);
+    } else if (raw === "-" || raw === "down" || raw === "smaller" || raw === "dec") {
+      next = Math.max(10, cur - 2);
+    } else if (/^\d+(px)?$/.test(raw)) {
+      let n = parseInt(raw, 10);
+      n = Math.round(n / 2) * 2;
+      next = Math.max(10, Math.min(32, maxFs, n));
+    } else {
+      return { ok: false, fs: cur, mode: retro.fontSize === null ? "auto" : "custom", maxFs };
+    }
+
+    retro.fontSize = next;
+    try {
+      if (next === null) localStorage.removeItem("ylabz.fs");
+      else localStorage.setItem("ylabz.fs", String(next));
+    } catch (e) { /* private mode */ }
+
+    const fitted = retro.fitDesk();
+    const appliedFs = fitted ? fitted.fs : (next !== null ? next : retro.autoDeskFs(maxFs));
+    for (const fn of [...fontListeners]) fn(appliedFs, mode);
+    return { ok: true, fs: appliedFs, mode, maxFs };
   },
 
   arrival() {
@@ -342,6 +407,11 @@ export const retro = {
   init() {
     retro.applyTheme(retro.visit("theme", THEME_NAMES, true));
     retro.applyCrt(retro.recall("crt") !== "0");
+    const savedFs = retro.recall("fs");
+    if (savedFs && /^\d+$/.test(savedFs)) {
+      const n = Math.round(parseInt(savedFs, 10) / 2) * 2;
+      retro.fontSize = Math.max(10, Math.min(32, n));
+    }
     retro.setLook(retro.detectLook());
 
     let resizeTimer = 0;

@@ -65,11 +65,23 @@
 }
 .topic-show-me-the-money button:hover { border-color: var(--cyan); color: var(--cyan); }
 .topic-show-me-the-money button.primary {
-  color: var(--bg);
-  background: var(--orange);
-  border-color: var(--orange);
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
 }
 .topic-show-me-the-money button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
 .topic-show-me-the-money button.toggle { color: var(--purple); margin-left: auto; }
 
 .topic-show-me-the-money footer { text-align: center; margin: 14px 0 6px; }
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-show-me-the-money .money-tiled {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-slot.topic-show-me-the-money canvas {
+  border: 0;
+  max-width: none;
+  margin: 0;
+  width: auto;
+  height: auto;
+}

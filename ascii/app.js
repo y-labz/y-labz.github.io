@@ -1,8 +1,44 @@
 // Chinese ASCII Art: SPA topic module.
 //-----------------------------------------------------
 import { BLOCKS } from "./blocks.js";
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
+
+const ASCII_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "Color", "color"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Copy", "copy"],
+  ["F8", "Save", "save"],
+  ["F10", "Home", "home"],
+];
+
+const ASCII_TAGLINE = "convert images to Chinese character ASCII art · drop an image anywhere";
+
+const ASCII_HELP = [
+  [["USAGE", "green"]],
+  [["  Upload / Drop   ", "yellow"], ["load any image file", "fg"]],
+  [["  Blocks / Size   ", "yellow"], ["pick character set and width", "fg"]],
+  [["  Color / YinYang ", "yellow"], ["toggle color and polarity", "fg"]],
+  [],
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  Color       ", "cyan"], ["toggle color output", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Copy        ", "cyan"], ["copy ASCII text to clipboard", "fg"]],
+  [["  F8  Save        ", "cyan"], ["download PNG render", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  color  yin      ", "cyan"], ["toggle color / yin-yang", "fg"]],
+  [["  copy   save     ", "cyan"], ["copy text / save PNG", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const banner = `
 ░█░░█░░░░█░░█▀▀▄░█▀▀▄░▀▀█
@@ -50,7 +86,8 @@ const hex1 = v => Math.min(15, Math.round(v / 17)).toString(16);
 const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 export function mount(ctx) {
-  const { el, viewport, signal, onCleanup } = ctx;
+  const { el, viewport, signal, onCleanup, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
   let colorFlag = true;
   let yinFlag = true;
@@ -63,16 +100,43 @@ export function mount(ctx) {
   let renderQueued = false;
   let rafId = 0;
 
-  const mainWindow = elNode("div", { id: "main" });
-  const panel = elNode("div", { id: "panel", className: "box" });
-  const stage = elNode("div", { id: "stage", className: "box" });
-  mainWindow.append(panel, stage);
-  el.append(mainWindow);
+  let mainWindow;
+  let panel;
+  let stage;
+  let promptEl = null;
 
-  panel.append(
-    elNode("div", { id: "banner", textContent: banner }),
-    elNode("div", { id: "title", textContent: "> Chinese ASCII Art" }),
-  );
+  if (isTiled) {
+    const shell = elNode("div", { className: "topic-desk-shell" });
+    mainWindow = elNode("div", { id: "main", className: "topic-tiled ascii-tiled" });
+    const leftPanel = elNode("section", { className: "tui-panel ascii-ctrl-panel" });
+    leftPanel.append(elNode("div", { className: "tui-panel-head" },
+      elNode("span", { className: "title-box", textContent: "controls" })));
+    panel = elNode("div", { id: "panel", className: "tui-scroll" });
+    leftPanel.append(panel);
+
+    const rightPanel = elNode("section", { className: "tui-panel ascii-out-panel" });
+    rightPanel.append(elNode("div", { className: "tui-panel-head" },
+      elNode("span", { className: "title-box", textContent: "ascii output" }),
+      elNode("span", { className: "hint-box", textContent: "drop image" })));
+    stage = elNode("div", { id: "stage", className: "tui-stage ascii-stage" });
+    rightPanel.append(stage);
+
+    mainWindow.append(leftPanel, rightPanel);
+    promptEl = elNode("div", { className: "topic-prompt-line", id: "topic-prompt" });
+    shell.append(mainWindow, promptEl);
+    el.append(shell);
+  } else {
+    mainWindow = elNode("div", { id: "main" });
+    panel = elNode("div", { id: "panel", className: "box" });
+    stage = elNode("div", { id: "stage", className: "box" });
+    mainWindow.append(panel, stage);
+    el.append(mainWindow);
+
+    panel.append(
+      elNode("div", { id: "banner", textContent: banner }),
+      elNode("div", { id: "title", textContent: "> Chinese ASCII Art" }),
+    );
+  }
 
   const upload = elNode("input", { type: "file", id: "upload", accept: "image/*" });
   const uploadLabel = elNode("label", { className: "btn", htmlFor: "upload" }, "Upload Image", upload);
@@ -201,11 +265,16 @@ export function mount(ctx) {
     const natW = art.offsetWidth;
     const natH = art.offsetHeight;
     if (!natW || !natH) return;
-    const pad = 16;
-    const availW = Math.max(100, stage.clientWidth - 12);
-    const wide = window.matchMedia("(min-width: 900px)").matches;
-    const boxH = ctx.look === "desk" ? viewport.clientHeight - 28 : window.innerHeight - 16;
-    const availH = wide ? Math.max(240, boxH - pad) : Infinity;
+    const availW = Math.max(80, stage.clientWidth - 12);
+    let availH;
+    if (isTiled) {
+      availH = Math.max(80, stage.clientHeight - 12);
+    } else {
+      const pad = 16;
+      const wide = window.matchMedia("(min-width: 900px)").matches;
+      const boxH = ctx.look === "desk" ? viewport.clientHeight - 28 : window.innerHeight - 16;
+      availH = wide ? Math.max(240, boxH - pad) : Infinity;
+    }
     const k = Math.min(availW / natW, availH / natH, MAX_ZOOM);
     art.style.transform = `scale(${k})`;
     artWrap.style.width = natW * k + "px";
@@ -571,6 +640,42 @@ export function mount(ctx) {
 
   function loadFile(file) {
     loadImage(URL.createObjectURL(file), file.name, true);
+  }
+
+  if (isTiled) {
+    const toggleColor = flash => {
+      colorFlag = !colorFlag;
+      const sw = panel.querySelector("#swColor");
+      if (sw) sw.checked = colorFlag;
+      requestRender();
+      flash("color: " + (colorFlag ? "on" : "off"), "green");
+    };
+    const toggleYin = flash => {
+      yinFlag = !yinFlag;
+      const sw = panel.querySelector("#swYin");
+      if (sw) sw.checked = yinFlag;
+      requestRender();
+      flash("polarity: " + (yinFlag ? "yin" : "yang"), "cyan");
+    };
+    mountTopicDesk(ctx, {
+      slug: "ascii",
+      tagline: ASCII_TAGLINE,
+      fkeys: ASCII_FKEYS,
+      help: ASCII_HELP,
+      promptEl,
+      lsFiles: "blocks.js  demo.jpg  char2gray.py  ..",
+      onAction(act, { flash }) {
+        if (act === "color") toggleColor(flash);
+        else if (act === "copy") { copyBtn.click(); flash("copied ASCII text", "cyan"); }
+        else if (act === "save") { saveBtn.click(); flash("saving PNG...", "green"); }
+      },
+      commands: {
+        color(_a, { flash }) { toggleColor(flash); },
+        yin(_a, { flash }) { toggleYin(flash); },
+        copy(_a, { flash }) { copyBtn.click(); flash("copied ASCII text", "cyan"); },
+        save(_a, { flash }) { saveBtn.click(); flash("saving PNG...", "green"); },
+      },
+    });
   }
 
   loadImage(DEFAULT_IMAGE_URL, DEFAULT_IMAGE_NAME, false);

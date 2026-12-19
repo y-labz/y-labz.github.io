@@ -89,7 +89,7 @@
 }
 .topic-sunflower input[type="range"] {
   width: 100%;
-  accent-color: var(--green);
+  accent-color: var(--c-sel);
   cursor: pointer;
 }
 
@@ -143,11 +143,11 @@
   transition: transform 0.2s, background-color 0.2s;
 }
 .topic-sunflower .fancy-switch input:checked + .fancy-slider {
-  border-color: var(--green);
+  border-color: var(--c-sel);
 }
 .topic-sunflower .fancy-switch input:checked + .fancy-slider::before {
   transform: translateX(26px);
-  background: var(--green);
+  background: var(--c-sel);
 }
 
 .topic-sunflower .actions {
@@ -158,4 +158,57 @@
 
 @media (max-width: 760px) {
   .topic-sunflower main { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-sunflower .sun-tiled {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.desk-slot.topic-sunflower canvas {
+  border: 0;
+  width: auto;
+  height: auto;
+}
+.desk-slot.topic-sunflower .sun-presets {
+  flex: none;
+  margin-top: calc(var(--fs) * 0.25);
+  gap: 3px;
+}
+.desk-slot.topic-sunflower .sun-presets button {
+  font-size: var(--fs);
+  line-height: 1.05;
+  padding: 1px 5px;
+}
+.desk-slot.topic-sunflower .sun-ctrl {
+  font-size: var(--fs);
+  line-height: 1.15;
+  padding-right: 6px;
+}
+.desk-slot.topic-sunflower .sliders {
+  gap: calc(var(--fs) * 0.35);
+}
+.desk-slot.topic-sunflower .slider-row {
+  gap: 2px;
+}
+.desk-slot.topic-sunflower .toggles {
+  margin-top: calc(var(--fs) * 0.5);
+  padding-top: calc(var(--fs) * 0.35);
+  gap: calc(var(--fs) * 0.28);
+}
+.desk-slot.topic-sunflower .fancy-switch {
+  width: calc(var(--fs) * 2.2);
+  height: calc(var(--fs) * 1.1);
+}
+.desk-slot.topic-sunflower .fancy-slider::before {
+  width: calc(var(--fs) * 0.8);
+  height: calc(var(--fs) * 0.8);
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.desk-slot.topic-sunflower .fancy-switch input:checked + .fancy-slider::before {
+  transform: translate(calc(var(--fs) * 1.1), -50%);
+}
+.desk-slot.topic-sunflower .actions {
+  margin-top: calc(var(--fs) * 0.45);
 }

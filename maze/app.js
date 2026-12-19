@@ -1,8 +1,36 @@
 // TRON Maze Generation & BFS Shortest Path: SPA topic module.
 //-----------------------------------------------------
 import { TerminalLog, sleep, ignoreAbort } from "../js/core/terminal.js";
+import { mountTopicDesk } from "../js/core/topic-desk.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 
 export const style = new URL("./style.css", import.meta.url).href;
+
+const MAZE_FKEYS = [
+  ["F1", "Help", "help"],
+  ["F2", "Theme", "theme"],
+  ["F3", "New", "new"],
+  ["F4", "CRT", "crt"],
+  ["F7", "Coffee", "coffee"],
+  ["F10", "Home", "home"],
+];
+
+const MAZE_TAGLINE = "randomized DFS carving · BFS shortest-path lightcycle";
+
+const MAZE_HELP = [
+  [["FUNCTION KEYS", "green"]],
+  [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
+  [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
+  [["  F3  New         ", "cyan"], ["carve and solve a new maze", "fg"]],
+  [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
+  [["  F7  Coffee      ", "cyan"], ["buy me a coffee", "fg"]],
+  [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
+  [],
+  [["COMMANDS", "green"]],
+  [["  new  reset      ", "cyan"], ["generate a new maze", "fg"]],
+  [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
+  [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
+];
 
 const COLS = 10;
 const ROWS = 10;
@@ -53,30 +81,59 @@ function openNeighbors(grid, cell) {
 }
 
 export function mount(ctx) {
-  const { el, retro, signal, onCleanup, onTheme } = ctx;
+  const { el, retro, signal, onCleanup, onTheme, look, deskFrame } = ctx;
+  const isTiled = look === "desk" && Boolean(deskFrame);
 
-  el.innerHTML = `
-    <header>
-      <h1>TRON Maze Generation</h1>
-      <p class="tagline">randomized DFS carving · BFS shortest-path lightcycle</p>
-    </header>
-    <main>
-      <section class="panel stage-panel">
-        <h2>// 10×10 grid <span class="dim" id="maze-phase">carving</span></h2>
-        <div class="stage">
-          <canvas id="maze" aria-label="10 by 10 TRON maze canvas"></canvas>
+  if (isTiled) {
+    el.innerHTML = `
+      <div class="topic-desk-shell">
+        <div class="topic-tiled maze-tiled">
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">10×10 grid</span>
+              <span class="hint-box" id="maze-phase">carving</span>
+            </div>
+            <div class="tui-stage">
+              <canvas id="maze" aria-label="10 by 10 TRON maze canvas"></canvas>
+            </div>
+            <div class="tui-actions">
+              <button id="btn-new" class="primary">new maze</button>
+            </div>
+          </section>
+          <section class="tui-panel">
+            <div class="tui-panel-head">
+              <span class="title-box">pathfinder log</span>
+            </div>
+            <div id="log" class="tui-scroll"></div>
+          </section>
         </div>
-        <div class="actions">
-          <button id="btn-new" class="primary">new maze</button>
-        </div>
-      </section>
-      <section class="panel log-panel">
-        <h2>// pathfinder log</h2>
-        <div id="log"></div>
-      </section>
-    </main>
-    <footer><a href="#/">← y-labz</a></footer>
-  `;
+        <div class="topic-prompt-line" id="topic-prompt"></div>
+      </div>
+    `;
+  } else {
+    el.innerHTML = `
+      <header>
+        <h1>TRON Maze Generation</h1>
+        <p class="tagline">randomized DFS carving · BFS shortest-path lightcycle</p>
+      </header>
+      <main>
+        <section class="panel stage-panel">
+          <h2>// 10×10 grid <span class="dim" id="maze-phase">carving</span></h2>
+          <div class="stage">
+            <canvas id="maze" aria-label="10 by 10 TRON maze canvas"></canvas>
+          </div>
+          <div class="actions">
+            <button id="btn-new" class="primary">new maze</button>
+          </div>
+        </section>
+        <section class="panel log-panel">
+          <h2>// pathfinder log</h2>
+          <div id="log"></div>
+        </section>
+      </main>
+      <footer><a href="#/">← y-labz</a></footer>
+    `;
+  }
 
   const canvas = el.querySelector("#maze");
   const ctx2d = canvas.getContext("2d");
@@ -208,7 +265,7 @@ export function mount(ctx) {
   }
 
   const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  if (!isTiled) ro.observe(canvas);
   onCleanup(() => {
     ro.disconnect();
     if (runCtrl) runCtrl.abort();
@@ -258,10 +315,11 @@ export function mount(ctx) {
           carverCell = stack.pop();
         }
         draw();
-        await sleep(18, runSig);
+        await sleep(65, runSig);
       }
       carverCell = null;
       draw();
+      await sleep(320, runSig);
 
       await term.queueLog(`Carved ${carved} passages with zero loops.`);
       phaseEl.textContent = "BFS flood";
@@ -293,7 +351,7 @@ export function mount(ctx) {
         waves++;
         frontier = nextFrontier;
         draw();
-        await sleep(45, runSig);
+        await sleep(140, runSig);
       }
 
       // Reconstruct shortest path
@@ -312,7 +370,7 @@ export function mount(ctx) {
         if (runSig.aborted) return;
         trail.push(cell);
         draw();
-        await sleep(75, runSig);
+        await sleep(150, runSig);
       }
 
       phaseEl.textContent = `solved · ${path.length - 1} steps`;
@@ -323,6 +381,41 @@ export function mount(ctx) {
   }
 
   newBtn.addEventListener("click", startRun, { signal });
+  if (isTiled) {
+    const stageEl = canvas.parentElement;
+    const fitMaze = () => {
+      size = Math.max(120, Math.floor(Math.min(stageEl.clientWidth, stageEl.clientHeight)));
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      draw();
+    };
+    const ro = new ResizeObserver(fitMaze);
+    ro.observe(stageEl);
+    onCleanup(() => ro.disconnect());
+    mountTopicDesk(ctx, {
+      slug: "maze",
+      tagline: MAZE_TAGLINE,
+      fkeys: MAZE_FKEYS,
+      help: MAZE_HELP,
+      promptEl: el.querySelector("#topic-prompt"),
+      lsFiles: "dfs.log  bfs.log  ..",
+      onAction(act, { flash }) {
+        if (act === "new") { startRun(); flash("generating new maze...", "cyan"); }
+      },
+      commands: {
+        new(_a, { flash }) { startRun(); flash("generating new maze...", "cyan"); },
+        reset(_a, { flash }) { startRun(); flash("generating new maze...", "cyan"); },
+      },
+    });
+    syncColors();
+    onTheme(syncColors);
+    fitMaze();
+    startRun();
+    return;
+  }
   syncColors();
   onTheme(syncColors);
   resize();
