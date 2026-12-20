@@ -447,7 +447,7 @@ export function mount(ctx) {
       say("opening ko-fi.com/ylabz in a new tab ... thank you ♥", "magenta");
       openTab(KOFI);
     },
-    about() { navigate("about"); },
+    about() { COMMANDS.open(["about"]); },
     reboot() { boot(true); },
     off() { powerOff(); },
     clear() { state.msg = []; },
@@ -743,9 +743,8 @@ export function mount(ctx) {
       const slug = link.getAttribute("href").replace(/^#?\/+/, "").replace(/\/+$/, "");
       if (slug && pages.some(p => p.path === slug)) {
         e.preventDefault();
-        const i = pages.findIndex(p => p.path === slug);
-        if (i >= 0) setSel(i);
-        navigate(slug);
+        COMMANDS.open([slug]);
+        draw();
         return;
       }
     }
