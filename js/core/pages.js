@@ -5,6 +5,8 @@
 //   img  : preview picture, when it is not <path>/preview.jpg
 //-----------------------------------------------------
 export const pages = [
+  { path: "ant", tag: "algo", date: "2026-12-20", title: "Ant Colony Simulation",
+    desc: "Emergent foraging with dual pheromone trails: draw walls or food and watch the swarm find the shortest path" },
   { path: "fluid", tag: "phys", date: "2026-12-17", title: "Draw in a Fluid",
     desc: "Two lattice Boltzmann sandboxes in your browser: channel flow and Rayleigh-Bénard convection. Draw obstacles and watch the flow break them apart" },
   { path: "cube", tag: "math", date: "2026-12-11", title: "The Pocket Cube is a Graph",
