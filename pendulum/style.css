@@ -69,7 +69,7 @@
   background: var(--c-sel);
   border-color: var(--c-sel);
 }
-.topic-pendulum button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-pendulum button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 .topic-pendulum button.toggle { color: var(--purple); margin-left: auto; }
 
 .topic-pendulum footer { text-align: center; margin: 14px 0 6px; }

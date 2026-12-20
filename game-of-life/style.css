@@ -74,7 +74,7 @@
   background: var(--c-sel);
   border-color: var(--c-sel);
 }
-.topic-game-of-life button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-game-of-life button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 .topic-game-of-life button.toggle { color: var(--purple); margin-left: auto; }
 
 .topic-game-of-life #census-bar {

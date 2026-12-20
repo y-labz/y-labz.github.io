@@ -398,6 +398,16 @@ html[data-look="scroll"] .topic-ascii .btn.primary {
   border-color: var(--c-sel);
   color: var(--c-selfg);
 }
+html[data-look="scroll"] .topic-ascii .btn:hover {
+  color: var(--c-cyan);
+  border-color: var(--c-cyan);
+  background: var(--c-bg);
+}
+html[data-look="scroll"] .topic-ascii .btn.primary:hover {
+  color: var(--c-bg);
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+}
 html[data-look="scroll"] .topic-ascii #blocks,
 html[data-look="scroll"] .topic-ascii .btn {
   border-color: var(--c-frame);

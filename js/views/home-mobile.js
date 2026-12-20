@@ -44,7 +44,7 @@ export function mount(ctx) {
   const canvases = [];
   pages.forEach((p, i) => {
     const card = document.createElement("a");
-    card.href = `#/${p.path}`;
+    card.href = `/${p.path}/`;
     card.className = "card";
     card.style.setProperty("--i", i);
     card.innerHTML = `

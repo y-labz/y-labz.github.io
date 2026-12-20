@@ -1,10 +1,11 @@
-// Hash router + lifecycle & View Transition manager for the Single HTML Shell.
-// Routes:
-//   #/ or ""      -> home view (desktop terminal or mobile scroll)
-//   #/<slug>      -> <slug>/app.js module
+// SPA router + lifecycle & View Transition manager for the Single HTML Shell.
+// Uses clean History API paths (/ and /<slug>/) over http/https for WeChat and
+// social-network sharing previews, with hash fallback (#/<slug>) on file://.
 //-----------------------------------------------------
 import { findPage } from "./pages.js";
 import { createDeskFrame } from "./desk-frame.js";
+
+const USE_PATH = location.protocol === "http:" || location.protocol === "https:";
 
 export function parseHash(hash = location.hash) {
   const raw = String(hash || "").replace(/^#/, "").trim();
@@ -14,6 +15,38 @@ export function parseHash(hash = location.hash) {
   const page = findPage(raw);
   if (page) return { kind: "topic", slug: page.path, page };
   return { kind: "home", slug: "", page: null };
+}
+
+export function parseLocation() {
+  const params = new URLSearchParams(location.search);
+  const p = params.get("p");
+  if (p) {
+    const page = findPage(p);
+    if (page) return { kind: "topic", slug: page.path, page };
+  }
+  if (location.hash && location.hash !== "#" && location.hash !== "#/" && location.hash !== "#scroll") {
+    return parseHash(location.hash);
+  }
+  if (USE_PATH) {
+    const path = location.pathname.replace(/^\/+|\/+$/g, "");
+    if (path) {
+      const page = findPage(path);
+      if (page) return { kind: "topic", slug: page.path, page };
+    }
+  }
+  return { kind: "home", slug: "", page: null };
+}
+
+function buildUrl(route) {
+  const params = new URLSearchParams(location.search);
+  params.delete("p");
+  const qs = params.toString();
+  const base = route.kind === "topic" ? `/${route.slug}/` : "/";
+  return qs ? `${base}?${qs}` : base;
+}
+
+function cleanSlug(to) {
+  return String(to || "").trim().replace(/^#?\/+|\/+$/g, "");
 }
 
 function loadStyle(href) {
@@ -285,11 +318,35 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
   }
 
   function targetHash(to) {
-    const clean = String(to || "").trim().replace(/^#?\/+|\/+$/g, "");
+    const clean = cleanSlug(to);
     return clean ? `#/${clean}` : "#/";
   }
 
-  function commitNavigate(hash, { replace = false } = {}) {
+  function targetRouteFrom(to) {
+    const clean = cleanSlug(to);
+    if (!clean) return { kind: "home", slug: "", page: null };
+    const page = findPage(clean);
+    if (page) return { kind: "topic", slug: page.path, page };
+    return { kind: "home", slug: "", page: null };
+  }
+
+  function commitNavigate(targetRoute, to, { replace = false } = {}) {
+    if (USE_PATH) {
+      const nextUrl = buildUrl(targetRoute);
+      const curUrl = location.pathname + location.search;
+      if (nextUrl !== curUrl || location.hash) {
+        if (replace) history.replaceState(null, "", nextUrl);
+        else history.pushState(null, "", nextUrl);
+      }
+      if (viewport.classList.contains("off")) {
+        remount({ animate: false });
+      } else {
+        render(targetRoute, { animate: true });
+      }
+      return;
+    }
+
+    const hash = targetHash(to);
     if (replace) {
       history.replaceState(null, "", hash);
       render(parseHash(hash), { animate: true });
@@ -303,8 +360,7 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
   }
 
   function navigate(to = "", opts = {}) {
-    const hash = targetHash(to);
-    const targetRoute = parseHash(hash);
+    const targetRoute = targetRouteFrom(to);
 
     if (opts.entryCommand) {
       pendingEntryCommand = opts.entryCommand;
@@ -325,19 +381,71 @@ export function createRouter({ viewport, retro, shellState, onRoute }) {
         .finally(() => {
           leaving = false;
           if (hookOpts.entryCommand) pendingEntryCommand = hookOpts.entryCommand;
-          commitNavigate(hash, hookOpts);
+          commitNavigate(targetRoute, to, hookOpts);
         });
       return;
     }
 
-    commitNavigate(hash, opts);
+    commitNavigate(targetRoute, to, opts);
   }
 
   function remount({ animate = false } = {}) {
-    render(parseHash(location.hash), { animate, force: true });
+    render(parseLocation(), { animate, force: true });
   }
 
   function start() {
+    if (USE_PATH) {
+      window.addEventListener("popstate", () => {
+        render(parseLocation(), { animate: true });
+      });
+      window.addEventListener("hashchange", () => {
+        if (!location.hash || location.hash === "#" || location.hash === "#scroll") return;
+        const route = parseHash(location.hash);
+        history.replaceState(null, "", buildUrl(route));
+        render(route, { animate: true });
+      });
+      // Intercept internal SPA anchor links so History API + roll-up transitions stay intact
+      document.addEventListener("click", e => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target.closest("a[href]");
+        if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+        const href = a.getAttribute("href");
+        if (!href) return;
+        if (href === "/" || href === "#/" || href === "#") {
+          e.preventDefault();
+          navigate("");
+          return;
+        }
+        if (href.startsWith("#/")) {
+          const slug = cleanSlug(href);
+          if (findPage(slug)) {
+            e.preventDefault();
+            navigate(slug);
+          }
+          return;
+        }
+        if (href.startsWith("/") && !href.startsWith("//")) {
+          const pathOnly = href.split(/[?#]/)[0];
+          const slug = cleanSlug(pathOnly);
+          if (!slug) {
+            e.preventDefault();
+            navigate("");
+          } else if (findPage(slug)) {
+            e.preventDefault();
+            navigate(slug);
+          }
+        }
+      });
+
+      const initial = parseLocation();
+      const normalized = buildUrl(initial);
+      if (normalized !== location.pathname + location.search || location.hash) {
+        history.replaceState(null, "", normalized);
+      }
+      render(initial, { animate: false });
+      return;
+    }
+
     window.addEventListener("hashchange", () => {
       render(parseHash(location.hash), { animate: true });
     });

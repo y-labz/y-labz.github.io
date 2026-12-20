@@ -378,12 +378,13 @@ export const retro = {
     canvas.style.width = w * px + "px";
     canvas.style.height = h * px + "px";
     const src = page.img || page.path + "/preview.jpg";
-    const want = src + " " + w + "x" + h + " " + retro.theme;
+    const resolvedSrc = new URL("../../" + src, import.meta.url).href;
+    const want = resolvedSrc + " " + w + "x" + h + " " + retro.theme;
     canvas.dataset.want = want;
-    let im = images[src];
+    let im = images[resolvedSrc];
     if (!im) {
-      im = images[src] = new Image();
-      im.src = src;
+      im = images[resolvedSrc] = new Image();
+      im.src = resolvedSrc;
     }
     const g = canvas.getContext("2d", { willReadFrequently: true });
     const draw = () => {
@@ -405,12 +406,29 @@ export const retro = {
   },
 
   init() {
-    retro.applyTheme(retro.visit("theme", THEME_NAMES, true));
+    let qTheme = null;
+    let qFs = null;
+    try {
+      const sp = new URLSearchParams(location.search);
+      qTheme = sp.get("theme");
+      qFs = sp.get("fs");
+    } catch (e) { /* ignore */ }
+
+    if (qTheme && THEMES[qTheme]) {
+      retro.applyTheme(qTheme);
+    } else {
+      retro.applyTheme(retro.visit("theme", THEME_NAMES, true));
+    }
     retro.applyCrt(retro.recall("crt") !== "0");
-    const savedFs = retro.recall("fs");
-    if (savedFs && /^\d+$/.test(savedFs)) {
-      const n = Math.round(parseInt(savedFs, 10) / 2) * 2;
+    if (qFs && /^\d+$/.test(qFs)) {
+      const n = Math.round(parseInt(qFs, 10) / 2) * 2;
       retro.fontSize = Math.max(10, Math.min(32, n));
+    } else {
+      const savedFs = retro.recall("fs");
+      if (savedFs && /^\d+$/.test(savedFs)) {
+        const n = Math.round(parseInt(savedFs, 10) / 2) * 2;
+        retro.fontSize = Math.max(10, Math.min(32, n));
+      }
     }
     retro.setLook(retro.detectLook());
 

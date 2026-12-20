@@ -24,7 +24,7 @@ const retroKeys = document.getElementById("retro-keys");
 // Accessible fallback links for screen readers and Tab navigation
 for (const p of pages) {
   const a = document.createElement("a");
-  a.href = `#/${p.path}`;
+  a.href = `/${p.path}/`;
   a.textContent = p.title;
   plain.appendChild(a);
 }
@@ -77,6 +77,54 @@ function renderMobileKeys(items) {
     .join("");
 }
 
+const wxShareImg = document.getElementById("wx-share-img");
+const SITE_ORIGIN = "https://y-labz.github.io";
+const HOME_META = {
+  title: "Y-Labz.",
+  desc: "Math, Coding & Magic | Warm-up sessions | Playground",
+  url: `${SITE_ORIGIN}/`,
+  img: `${SITE_ORIGIN}/icon/ylabz-avatar-wordmark-1024.png`,
+  localImg: "/icon/ylabz-avatar-wordmark-1024.png",
+  imgW: "1024",
+  imgH: "1024",
+};
+
+function setMeta(selector, attr, value) {
+  const el = document.querySelector(selector);
+  if (el) el.setAttribute(attr, value);
+}
+
+function syncShareMeta(route) {
+  if (route.kind === "home") {
+    document.title = HOME_META.title;
+    setMeta('meta[name="description"]', "content", HOME_META.desc);
+    setMeta('meta[property="og:title"]', "content", HOME_META.title);
+    setMeta('meta[property="og:description"]', "content", HOME_META.desc);
+    setMeta('meta[property="og:url"]', "content", HOME_META.url);
+    setMeta('meta[property="og:image"]', "content", HOME_META.img);
+    setMeta('meta[property="og:image:width"]', "content", HOME_META.imgW);
+    setMeta('meta[property="og:image:height"]', "content", HOME_META.imgH);
+    setMeta('link[rel="canonical"]', "href", HOME_META.url);
+    if (wxShareImg) wxShareImg.src = HOME_META.localImg;
+    return;
+  }
+
+  const p = route.page;
+  const imgRel = p.img || `${p.path}/preview.jpg`;
+  const isAbout = route.slug === "about";
+  const pageUrl = `${SITE_ORIGIN}/${route.slug}/`;
+  document.title = `${p.title} — Y-Labz.`;
+  setMeta('meta[name="description"]', "content", p.desc);
+  setMeta('meta[property="og:title"]', "content", `${p.title} — Y-Labz.`);
+  setMeta('meta[property="og:description"]', "content", p.desc);
+  setMeta('meta[property="og:url"]', "content", pageUrl);
+  setMeta('meta[property="og:image"]', "content", `${SITE_ORIGIN}/${imgRel}`);
+  setMeta('meta[property="og:image:width"]', "content", isAbout ? "1024" : "1160");
+  setMeta('meta[property="og:image:height"]', "content", isAbout ? "1024" : "760");
+  setMeta('link[rel="canonical"]', "href", pageUrl);
+  if (wxShareImg) wxShareImg.src = `/${imgRel}`;
+}
+
 const router = createRouter({
   viewport,
   retro,
@@ -84,7 +132,7 @@ const router = createRouter({
   onRoute(route) {
     const isHome = route.kind === "home";
     root.dataset.route = route.kind;
-    document.title = isHome ? "Y-Labz." : `${route.page.title} — Y-Labz.`;
+    syncShareMeta(route);
 
     // Desktop titlebar (consistent Power off + Full screen on all desktop pages)
     wintitle.textContent = isHome

@@ -69,7 +69,7 @@
   background: var(--c-sel);
   border-color: var(--c-sel);
 }
-.topic-show-me-the-money button.primary:hover { background: var(--cyan); border-color: var(--cyan); }
+.topic-show-me-the-money button.primary:hover { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
 .topic-show-me-the-money button.toggle { color: var(--purple); margin-left: auto; }
 
 .topic-show-me-the-money footer { text-align: center; margin: 14px 0 6px; }

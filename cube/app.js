@@ -71,7 +71,7 @@ const CUBE_NOTES_HTML = `
     Once BFS labels every node with its distance, solving is stepping downhill.
   </p>
   <p class="dim">
-    The <a href="#/maze">maze</a> was carved with depth-first search.
+    The <a href="/maze/">maze</a> was carved with depth-first search.
     Here we flood the graph breadth-first in a web worker in under a second.
   </p>
 `;
@@ -510,7 +510,7 @@ export function mount(ctx) {
     const cx = w / 2;
     const cy = h / 2;
     const W = Math.min(w, h);
-    const R = W * 0.34;
+    const R = isTiled ? W * 0.30 : W * 0.34;
     const rn = W * 0.08;
     const rc = W * 0.13;
     const d = dist.htm;
@@ -645,9 +645,10 @@ export function mount(ctx) {
     mathProgress();
     const dh = dist.htm ? dist.htm[curIdx] : "?";
     const dq = dist.qtm ? dist.qtm[curIdx] : "?";
-    $("status").textContent =
-      `node #${fmt(curIdx)}${curIdx === 0 ? " (solved)" : ""}\n` +
-      `distance ${dh} half-turn · ${dq} quarter-turn · moves made ${movesMade}`;
+    $("status").textContent = isTiled
+      ? `#${fmt(curIdx)}${curIdx === 0 ? " (solved)" : ""} · d=${dh}/${dq} · ${movesMade} mv`
+      : `node #${fmt(curIdx)}${curIdx === 0 ? " (solved)" : ""}\n` +
+        `distance ${dh} half-turn · ${dq} quarter-turn · moves made ${movesMade}`;
   }
 
   function stateChanged() {

@@ -342,6 +342,6 @@
 #viewport.is-topic.topic-fluid .legend { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
 #viewport.is-topic.topic-fluid .status { margin: 4px 0 0; color: var(--dim); }
 #viewport.is-topic.topic-fluid .notes p { margin: 0 0 10px; max-width: 80ch; }
-#viewport.is-topic.topic-fluid .tabs { margin-left: auto; display: flex; gap: 6px; }
-#viewport.is-topic.topic-fluid .tab { padding: 5px 12px; }
+#viewport.is-topic.topic-fluid .tabs { margin-left: auto; display: flex; gap: 4px; }
+#viewport.is-topic.topic-fluid .tab { padding: 2px 8px; }
 #viewport.is-topic.topic-fluid footer { text-align: center; margin: 16px 0 8px; }

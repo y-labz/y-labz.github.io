@@ -257,7 +257,7 @@ export function mount(ctx) {
       if (i >= shown) break;
       const p = pages[i];
       const y = LIST.y + 2 + r;
-      const link = { href: "#/" + p.path, idx: i };
+      const link = { href: "/" + p.path + "/", idx: i };
       const num = String(i + 1).padStart(2, "0");
       const tag = (p.tag || "").padEnd(4);
       const path = (p.path + "/").padEnd(18);
@@ -327,11 +327,12 @@ export function mount(ctx) {
     }
     const p = pages[state.sel];
     const src = p.img || p.path + "/preview.jpg";
-    let im = images[src];
+    const resolvedSrc = new URL("../../" + src, import.meta.url).href;
+    let im = images[resolvedSrc];
     if (!im) {
-      im = images[src] = new Image();
+      im = images[resolvedSrc] = new Image();
       im.onload = im.onerror = () => { if (!signal.aborted && pages[state.sel] === p) paintPreview(); };
-      im.src = src;
+      im.src = resolvedSrc;
     }
 
     const px = Math.max(2, Math.round(fs / 8));
@@ -737,9 +738,9 @@ export function mount(ctx) {
       deskFrame.hideDialog({ notify: true });
       return;
     }
-    const link = e.target.closest("a[href^='#/']");
+    const link = e.target.closest("a[href^='/'], a[href^='#/']");
     if (link) {
-      const slug = link.getAttribute("href").replace(/^#\/+/, "").replace(/\/+$/, "");
+      const slug = link.getAttribute("href").replace(/^#?\/+/, "").replace(/\/+$/, "");
       if (slug && pages.some(p => p.path === slug)) {
         e.preventDefault();
         const i = pages.findIndex(p => p.path === slug);

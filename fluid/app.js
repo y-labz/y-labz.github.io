@@ -249,7 +249,6 @@ export function mount(ctx) {
     look,
     deskFrame,
     animateBottom,
-    entryCommand,
   } = ctx;
 
   const isTiled = look === "desk" && Boolean(deskFrame);

@@ -1,6 +1,6 @@
 // About this lab: SPA topic module.
 //-----------------------------------------------------
-import { KOFI, THEME_NAMES } from "../js/core/retro.js";
+import { THEME_NAMES } from "../js/core/retro.js";
 import { getQuote } from "../js/core/quotes.js";
 import { TerminalLog, ignoreAbort } from "../js/core/terminal.js";
 import { mountTopicDesk } from "../js/core/topic-desk.js";
