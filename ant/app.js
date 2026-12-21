@@ -49,6 +49,7 @@ const ANT_HELP = [
 
 const TRAIL_MODES = ["all", "food", "home", "off"];
 const PRESETS = ["open", "bridges", "maze", "terrain", "duel", "tri"];
+const START_PRESET = "duel";
 const PRESET_LABELS = {
   open: "Open Field",
   bridges: "Double Bridge",
@@ -64,12 +65,14 @@ const THEME_TRAILS = {
   amber: { home: "red", food: "hot", carry: "orange", grub: "yellow" },
   green: { home: "cold", food: "hot", carry: "cyan", grub: "fg" },
 };
+// One colour per colony: a palette key, or a hex value where a one-hue
+// palette has no three colours that stay apart.
 const THEME_COLONY_HUES = {
   tokyo: ["cyan", "orange", "magenta"],
   c64:   ["cyan", "red", "yellow"],
   dos:   ["cyan", "magenta", "yellow"],
-  amber: ["red", "hot", "yellow"],
-  green: ["cold", "hot", "cyan"],
+  amber: ["#ff4a1c", "#ffb000", "#fff2cc"],
+  green: ["#d4ff4a", "#38f5d0", "#e6ffec"],
 };
 
 const NOTES_HTML = `
@@ -95,25 +98,43 @@ const NOTES_HTML = `
     garden ants (<i>Lasius niger</i>), each worker tracks a noisy internal
     homeward vector to recover when the home trail grows faint.
   </p>
-  <h3>economy, brood &amp; regrowth</h3>
+  <h3>one colony, six rules</h3>
+  <ul>
+    <li>Small <b>food patches</b> keep appearing at random spots on the map.</li>
+    <li>Every ant costs its nest a little stored food each second.</li>
+    <li>Walking burns an ant's energy, the nest refills it from the store,
+      and an ant that runs dry dies.</li>
+    <li>Food above a small reserve turns into <b>brood</b>, faster the bigger
+      the surplus, and brood hatches 25 seconds later.</li>
+    <li>An ant that dies leaves a <b>crumb</b> of food where it fell.</li>
+    <li>A queen keeps a handful of workers alive, so a beaten colony can
+      come back.</li>
+  </ul>
   <p>
-    Each nest shows <b>population</b> (top) over <b>stored food</b> (bottom),
-    with a ring that shifts color and pulses by state: <b>growing</b>,
-    <b>steady</b>, <b>draining</b>, or <b>starving</b>. Random food patches
-    regrow across open space. Upkeep scales with colony size, and nest energy
-    refills cost stored food — making long, looping routes expensive. Surplus
-    food queues brood that hatches after an incubation delay (with a brief
-    ripple at the nest), while a slow queen trickle prevents permanent
-    extinction.
+    Each nest shows its <b>population</b> over its <b>stored food</b>. The
+    ring pulses while the colony is growing, draining or starving, and
+    ripples when brood hatches.
   </p>
-  <h3>competing species</h3>
+  <h3>rival colonies</h3>
   <p>
-    Try <b>2 Colonies</b> or <b>3 Colonies</b> to watch asymmetric species
-    compete in a cyclic Rock-Paper-Scissors ecosystem buffered by home-turf
-    defense: <b>Scouts</b> (<i>sct</i>) are fast, wide-ranging discoverers;
-    <b>Harvesters</b> (<i>hrv</i>) are slower heavy haulers that carry 2
-    crumbs and eavesdrop on rival food trails; and <b>Fighters</b> (<i>fgt</i>)
-    dominate close contact against Scouts.
+    On <b>2 Colonies</b> and <b>3 Colonies</b> every ant still follows the
+    same rules. The species differ only by a few numbers:
+  </p>
+  <table class="ant-traits">
+    <tr><th></th><th>speed</th><th>carry</th><th>fight</th><th></th></tr>
+    <tr><td><b>Scouts</b></td><td>1.2</td><td>1</td><td>0.75</td><td>wander wide</td></tr>
+    <tr><td><b>Harvesters</b></td><td>0.85</td><td>2</td><td>1.0</td><td>read rival food trails</td></tr>
+    <tr><td><b>Fighters</b></td><td>1.0</td><td>1</td><td>1.85</td><td></td></tr>
+  </table>
+  <ul>
+    <li>Each colony lays and follows its own trails.</li>
+    <li>The scent around a rival nest slows an ant down and turns it away.</li>
+    <li>An ant next to rivals loses energy by their fight strength divided
+      by its own, and faster on the rival's home turf.</li>
+  </ul>
+  <p>
+    Nothing tells a colony to win or lose. Who ends up ahead changes from
+    run to run, so hit <b>reset</b> and watch it play out again.
   </p>
   <h3>drawing &amp; presets</h3>
   <p>
@@ -129,6 +150,17 @@ export function mount(ctx) {
   const isTiled = look === "desk" && Boolean(deskFrame);
 
   const tuneHtml = `
+    <div class="preset-group">
+      <p class="preset-label">Arena preset</p>
+      <div class="preset-row">
+        <button type="button" data-preset="open" class="tui-btn">Open Field</button>
+        <button type="button" data-preset="bridges" class="tui-btn">Double Bridge</button>
+        <button type="button" data-preset="maze" class="tui-btn">Baffles</button>
+        <button type="button" data-preset="terrain" class="tui-btn">Terrain</button>
+        <button type="button" data-preset="duel" class="tui-btn primary">2 Colonies</button>
+        <button type="button" data-preset="tri" class="tui-btn">3 Colonies</button>
+      </div>
+    </div>
     <div class="sliders">
       <label class="slider-row">
         <span>Population <b id="val-count">300</b></span>
@@ -150,17 +182,6 @@ export function mount(ctx) {
         <span>Speed <b id="val-speed">48</b></span>
         <input type="range" id="in-speed" min="20" max="90" step="2" value="48" />
       </label>
-    </div>
-    <div class="preset-group">
-      <p class="preset-label">Arena preset</p>
-      <div class="preset-row">
-        <button type="button" data-preset="open" class="tui-btn primary">Open Field</button>
-        <button type="button" data-preset="bridges" class="tui-btn">Double Bridge</button>
-        <button type="button" data-preset="maze" class="tui-btn">Baffles</button>
-        <button type="button" data-preset="terrain" class="tui-btn">Terrain</button>
-        <button type="button" data-preset="duel" class="tui-btn">2 Colonies</button>
-        <button type="button" data-preset="tri" class="tui-btn">3 Colonies</button>
-      </div>
     </div>
   `;
 
@@ -190,7 +211,7 @@ export function mount(ctx) {
                 <span class="o">■ food</span>
                 <span class="g">■ grub</span>
               </span>
-              <span id="ant-status">300 ants · 70 food · 0 home</span>
+              <span id="ant-status"></span>
             </div>
           </section>
 
@@ -234,7 +255,7 @@ export function mount(ctx) {
             <span class="o">■ food</span>
             <span class="g">■ grub</span>
           </p>
-          <p class="status" id="ant-status">300 ants · 70 food · 0 home</p>
+          <p class="status" id="ant-status">&nbsp;</p>
         </section>
 
         <section class="panel">
@@ -256,7 +277,7 @@ export function mount(ctx) {
   const ctx2d = canvas.getContext("2d");
   const stageEl = canvas.parentElement;
 
-  const sim = new AntSim();
+  const sim = new AntSim({ preset: START_PRESET });
   const off = document.createElement("canvas");
   const octx = off.getContext("2d");
   let img = null;
@@ -311,7 +332,7 @@ export function mount(ctx) {
     const fg = retro.color("fg");
     const carry = retro.color(t.carry);
     const hi = retro.color("hi");
-    const colHex = ch.map(k => retro.color(k));
+    const colHex = ch.map(k => (k[0] === "#" ? k : retro.color(k)));
     el.style.setProperty("--ant-home", home);
     el.style.setProperty("--ant-food", food);
     el.style.setProperty("--ant-grub", grub);

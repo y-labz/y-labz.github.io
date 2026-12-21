@@ -1,10 +1,21 @@
 // Ant Colony Simulation engine (pure headless, no DOM).
-// Supports 1, 2, or 3 competing colonies via general N-colony loops:
-// - Seeded Mulberry32 RNG for reproducible headless tuning
-// - Per-colony home / food / no-entry pheromones & inbound traffic flow
-// - Weber's Law 3-sensor relative steering with eavesdropping & turf avoidance
-// - Noisy path integration (dead reckoning) & pairwise contact combat/density
-// - Regrowth patches, charged nest refills, brood delay, queen floor trickle
+// Any number of colonies share one map. Every rule applies to every ant and
+// every colony alike; species differ only by the numbers in SPECIES.
+//
+// One ant:
+// - searching ants lay a home trail, carrying ants lay a food trail
+// - three sensors steer by relative contrast (Weber's law)
+// - a noisy step count points home when the home trail is faint
+// - walking costs energy, the nest refills it from the store, zero is death
+// - an ant that dies leaves a crumb of food where it fell
+// One colony:
+// - every ant costs upkeep from the store
+// - food above a threshold turns into brood, at a rate proportional to the surplus
+// - brood hatches after a delay
+// - a queen keeps a handful of workers alive, so a beaten colony can return
+// Between colonies:
+// - rival scent near a rival nest slows and repels (home turf)
+// - ants next to rivals lose energy by the ratio of the two fight strengths
 //-----------------------------------------------------
 export const WORLD_W = 320;
 export const WORLD_H = 220;
@@ -18,7 +29,10 @@ const BROOD_CAP = 512;
 const BLOCK_SHIFT = 3; // 8x8 cells per coarse food block
 const BLOCK_SIZE = 1 << BLOCK_SHIFT;
 
-// Species trait tables (multipliers relative to base sim parameters)
+// Species trait table: the only place where species differ.
+//   speed, wander, upkeep, deposit: multipliers on the base parameters
+//   carry: crumbs per trip   eavesdrop: pull of rival food trails (0..1)
+//   fightStr: strength in contact with rivals
 export const SPECIES = {
   classic: {
     id: "classic",
@@ -36,7 +50,7 @@ export const SPECIES = {
     id: "scouts",
     label: "Scouts",
     short: "sct",
-    speed: 1.15,
+    speed: 1.2,
     wander: 1.45,
     upkeep: 0.85,
     carry: 1,
@@ -48,21 +62,21 @@ export const SPECIES = {
     id: "harvesters",
     label: "Harvesters",
     short: "hrv",
-    speed: 0.92,
+    speed: 0.85,
     wander: 0.75,
-    upkeep: 0.92,
+    upkeep: 1.0,
     carry: 2,
     deposit: 1.3,
     eavesdrop: 0.65,
-    fightStr: 0.9,
+    fightStr: 1.0,
   },
   fighters: {
     id: "fighters",
     label: "Fighters",
     short: "fgt",
-    speed: 0.98,
+    speed: 1.0,
     wander: 0.95,
-    upkeep: 1.00,
+    upkeep: 1.0,
     carry: 1,
     deposit: 1.0,
     eavesdrop: 0.25,
@@ -132,11 +146,11 @@ export class AntSim {
     this.depositAmt = 1.65;     // deposit multiplier per second
 
     // Part 1 economy & steady-state parameters
-    this.upkeepRate = 0.0065;
-    this.upkeepK = 0.000010;    // gentle superlinear damping
+    this.upkeepRate = 0.0065;   // food per ant per second
     this.refillCost = 1.0;      // food cost per full energy refill (0..1)
-    this.spawnThreshold = 20;   // min stored food to queue a brood
+    this.spawnThreshold = 20;   // stored food the nest keeps in reserve
     this.spawnCost = 2.5;       // food spent per queued brood
+    this.birthRate = 0.02;      // brood per second per unit of surplus food
     this.broodTime = 25;        // incubation delay in seconds
     this.queenFloor = 5;        // free trickle spawn below this count + brood
     this.queenInterval = 5;     // seconds between queen trickle hatches
@@ -152,11 +166,10 @@ export class AntSim {
 
     // Part 2 & 3 competition parameters
     this.homeTurf = true;
-    this.contactRate = 0.0;     // base energy/s per rival ant in 3x3 cell window
+    this.contactRate = 0.0;     // energy/s lost per equal-strength rival in the 3x3 cells around
     this.turfBonus = 1.5;       // extra contact drain multiplier per unit rival homePher
     this.turfAvoid = 0.08;      // mild searching avoidance weight on normalized rival homePher
     this.turfSlow = 0.12;       // mild speed slowdown factor inside normalized rival homePher
-    this.fight = [[1]];         // pairwise fight[attacker][victim] matrix
 
     // Colonies array
     this.colonies = [];
@@ -215,7 +228,7 @@ export class AntSim {
       short: traits.short,
       nest: { x: nest.x, y: nest.y, r: nest.r },
       food: startFood,
-      spawnCooldown: 0,
+      broodAcc: 0,
       brood: new Float32Array(BROOD_CAP),
       broodHead: 0,
       broodTail: 0,
@@ -236,22 +249,6 @@ export class AntSim {
       inVy: new Float32Array(this.gn),
       antDens: new Uint16Array(this.gn),
     };
-  }
-
-  _buildDefaultFightMatrix() {
-    const n = this.colonies.length;
-    const m = Array.from({ length: n }, () => new Array(n).fill(1));
-    for (let a = 0; a < n; a++) {
-      const sa = this.colonies[a].species;
-      for (let v = 0; v < n; v++) {
-        if (a === v) continue;
-        const sv = this.colonies[v].species;
-        if (sa === "fighters" && sv === "scouts") m[a][v] = 3.2;
-        else if (sa === "scouts" && sv === "fighters") m[a][v] = 0.30;
-        else m[a][v] = 1.0;
-      }
-    }
-    this.fight = m;
   }
 
   // ---- Backwards-compatibility accessors for single-colony callers ----
@@ -326,7 +323,7 @@ export class AntSim {
     this.ahx[i] = 0;
     this.ahy[i] = 0;
     this.aconf[i] = 1;
-    this.aenergy[i] = randomInit ? (0.65 + this.rand() * 0.35) : 1;
+    this.aenergy[i] = 1;
     this.alife[i] = 150 + this.rand() * 80;
     this.aage[i] = randomInit ? this.rand() * this.alife[i] * 0.45 : 0;
     this.arepel[i] = 0;
@@ -361,6 +358,19 @@ export class AntSim {
       this.abounce[i] = this.abounce[last];
     }
     this.totalCount = last;
+  }
+
+  // Death in the field: the body stays behind as one crumb, plus its load.
+  _die(i) {
+    const gx = Math.floor(this.ax[i] / CELL);
+    const gy = Math.floor(this.ay[i] / CELL);
+    if (gx >= 0 && gx < this.gw && gy >= 0 && gy < this.gh) {
+      const k = gy * this.gw + gx;
+      if (!this.wall[k]) {
+        this._setFoodCell(k, Math.min(20, this.food[k] + 1 + this.acarry[i]));
+      }
+    }
+    this._killAnt(i);
   }
 
   _respawnAntInPlace(i) {
@@ -720,23 +730,21 @@ export class AntSim {
     this.queenFloor = 5;
     this.queenInterval = 5;
     this.upkeepRate = 0.0065;
-    this.upkeepK = 0.000010;
     this.homeTurf = true;
     this.contactRate = 0.0;
     this.turfBonus = 1.5;
-    this.turfAvoid = 0.08;
+    this.turfAvoid = 0.12;
     this.turfSlow = 0.12;
 
+    // Maps with rivals: many small patches, so every new one restarts the
+    // race. No colony has a cap of its own, food is the only limit.
     if (this.preset === "tri") {
       this._initWorld(460, 330);
-      this.patchInterval = 9.0;
+      this.patchInterval = 6.5;
       this.maxMapFood = 2200;
-      this.patchRadius = 10;
+      this.patchRadius = 7;
       this.patchAmount = 5;
-      this.contactRate = 0.011;
-      this.turfAvoid = 0.12;
-      this.turfSlow = 0.12;
-      this.turfBonus = 1.5;
+      this.contactRate = 0.004;
       const cx = this.worldW * 0.5;
       const cy = this.worldH * 0.52;
       const R = 118;
@@ -745,9 +753,8 @@ export class AntSim {
       for (let i = 0; i < specs.length; i++) {
         const a = -Math.PI / 2 + (i * TAU) / specs.length;
         const nest = { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r: 14 };
-        this.colonies.push(this._makeColony(i, specs[i], nest, 550, 75));
+        this.colonies.push(this._makeColony(i, specs[i], nest, MAX_ANTS, 70));
       }
-      this._buildDefaultFightMatrix();
       // Mirrored starting food between corners + center
       for (let i = 0; i < 3; i++) {
         const a = -Math.PI / 2 + ((i + 0.5) * TAU) / 3;
@@ -764,20 +771,16 @@ export class AntSim {
 
     if (this.preset === "duel") {
       this._initWorld(WORLD_W, WORLD_H);
-      this.patchInterval = 11.0;
+      this.patchInterval = 9.0;
       this.maxMapFood = 1600;
-      this.patchRadius = 10;
+      this.patchRadius = 7;
       this.patchAmount = 5;
-      this.contactRate = 0.001;
-      this.turfAvoid = 0.12;
-      this.turfSlow = 0.12;
-      this.turfBonus = 1.5;
+      this.contactRate = 0.004;
       const specs = opts.species || ["scouts", "harvesters"];
       this.colonies = [
-        this._makeColony(0, specs[0], { x: 56, y: 110, r: 14 }, 650, 70),
-        this._makeColony(1, specs[1], { x: this.worldW - 56, y: 110, r: 14 }, 650, 70),
+        this._makeColony(0, specs[0], { x: 56, y: 110, r: 14 }, MAX_ANTS, 70),
+        this._makeColony(1, specs[1], { x: this.worldW - 56, y: 110, r: 14 }, MAX_ANTS, 70),
       ];
-      this._buildDefaultFightMatrix();
       // Symmetric mirrored starting food clusters
       this.paintFood(114, 48, 8, 4, false);
       this.paintFood(this.worldW - 114, 48, 8, 4, false);
@@ -814,6 +817,11 @@ export class AntSim {
       this.colonies = [this._makeColony(0, "classic", nest, 1000, 70)];
       this.paintFood(276, 62, 16, 7, false);
       this.paintFood(276, 162, 16, 7, false);
+      // The two far heaps alone would fill the map and stop regrowth: leave
+      // room for it, and put a snack in the first corridor to start on.
+      this.maxMapFood = 2600;
+      this.paintFood(62, 36, 9, 5, false);
+      this.paintFood(62, 184, 9, 5, false);
       this._drawLineWall(102, 0, 102, 156, 4.5);
       this._drawLineWall(166, 66, 166, 220, 4.5);
       this._drawLineWall(226, 0, 226, 152, 4.5);
@@ -831,7 +839,6 @@ export class AntSim {
       this._drawLineWall(148, 192, 148, 220, 5.2);
       this._drawLineWall(194, 140, 194, 196, 4.4);
     }
-    this._buildDefaultFightMatrix();
     const startN = opts.counts ? opts.counts[0] : this.baseCount;
     for (let i = 0; i < startN; i++) this._spawnAnt(0, true);
   }
@@ -1051,7 +1058,6 @@ export class AntSim {
     const fDecay = Math.max(0, 1 - dt * 6);
     const refillCost = this.refillCost;
     const hasContact = nCol > 1 && this.contactRate > 0;
-    const fight = this.fight;
     const rand = this.rand;
 
     // Periodic random food regrowth
@@ -1084,21 +1090,27 @@ export class AntSim {
 
       col.hatchPulse = Math.max(0, col.hatchPulse - dt * 2.2);
 
-      // Upkeep drain (linear + optional superlinear N^2)
-      const n = col.count;
-      const burn = (n * this.upkeepRate * col.traits.upkeep + this.upkeepK * n * n) * dt;
+      // Upkeep: every ant costs the store a little food per second
+      const burn = col.count * this.upkeepRate * col.traits.upkeep * dt;
       const actualBurn = Math.min(col.food, burn);
       col.food -= actualBurn;
       foodOut[c] += actualBurn;
 
       // Brood incubation & hatching
       this._hatchDueBrood(c);
-      if (col.spawnCooldown > 0) col.spawnCooldown -= dt;
-      if (
-        col.spawnCooldown <= 0
-        && col.food >= this.spawnThreshold
-        && col.count + col.broodCount < col.cap
-      ) {
+      // Surplus food becomes brood, at a rate proportional to the surplus
+      const surplus = col.food - this.spawnThreshold;
+      if (surplus > 0) col.broodAcc += this.birthRate * surplus * dt;
+      while (col.broodAcc >= 1) {
+        if (
+          col.food < this.spawnThreshold + this.spawnCost
+          || col.count + col.broodCount >= col.cap
+          || col.broodCount >= BROOD_CAP
+        ) {
+          col.broodAcc = 0;
+          break;
+        }
+        col.broodAcc -= 1;
         col.food -= this.spawnCost;
         foodOut[c] += this.spawnCost;
         if (this.broodTime <= 0.01) {
@@ -1109,7 +1121,6 @@ export class AntSim {
         } else {
           this._enqueueBrood(col);
         }
-        col.spawnCooldown = 0.35 + 55 / Math.max(10, col.food - this.spawnThreshold + 10);
       }
 
       // Queen trickle prevents permanent extinction
@@ -1167,7 +1178,7 @@ export class AntSim {
       // Natural lifespan aging
       const age = this.aage[i] + dt;
       if (age >= this.alife[i]) {
-        this._killAnt(i);
+        this._die(i);
         continue;
       }
 
@@ -1242,15 +1253,15 @@ export class AntSim {
               const row = yy * gw;
               for (let xx = x0; xx <= x1; xx++) cnt += rDens[row + xx];
             }
-            if (cnt > 0) contact += cnt * fight[r][c];
+            if (cnt > 0) contact += cnt * cols[r].traits.fightStr;
           }
-          if (contact > 0) drain += this.contactRate * contact * turfMult;
+          if (contact > 0) drain += this.contactRate * (contact / tr.fightStr) * turfMult;
         }
       }
 
       energy -= drain * dt;
       if (energy <= 0) {
-        this._killAnt(i);
+        this._die(i);
         continue;
       }
 
