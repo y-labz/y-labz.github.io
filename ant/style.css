@@ -57,9 +57,9 @@
 }
 
 .topic-ant .preset-group {
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line);
 }
 
 .topic-ant .preset-label {
@@ -81,6 +81,34 @@
 }
 .topic-ant .ant-notes h3::before { content: "> "; color: var(--dim); }
 .topic-ant .ant-notes p { margin: 0 0 8px; }
+.topic-ant .ant-notes ul {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.topic-ant .ant-notes li {
+  position: relative;
+  padding-left: 2ch;
+  margin: 0 0 4px;
+}
+.topic-ant .ant-notes li::before {
+  content: "·";
+  position: absolute;
+  left: 0.5ch;
+  color: var(--dim);
+}
+.topic-ant .ant-traits {
+  border-collapse: collapse;
+  margin: 0 0 8px;
+}
+.topic-ant .ant-traits th,
+.topic-ant .ant-traits td {
+  padding: 0 1.5ch 0 0;
+  text-align: left;
+  font-weight: normal;
+  vertical-align: top;
+}
+.topic-ant .ant-traits th { color: var(--dim); }
 
 /* ---------- desktop tiled TUI layout ---------- */
 .desk-slot.topic-ant .ant-tiled {
@@ -114,8 +142,8 @@
 }
 
 .desk-slot.topic-ant .preset-group {
-  margin-top: calc(var(--fs) * 0.5);
-  padding-top: calc(var(--fs) * 0.35);
+  margin-bottom: calc(var(--fs) * 0.5);
+  padding-bottom: calc(var(--fs) * 0.45);
 }
 
 .desk-slot.topic-ant .preset-row button {

@@ -8,6 +8,12 @@ import { createRouter } from "./router.js";
 
 retro.init();
 
+// The icon and manifest links are relative. Pin them to their full URLs now,
+// before the router changes the path to /<topic>/ and they stop resolving.
+for (const link of document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')) {
+  link.href = link.href;
+}
+
 const root = document.documentElement;
 const closebox = document.getElementById("closebox");
 const wintitle = document.getElementById("wintitle");
