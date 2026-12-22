@@ -1,0 +1,110 @@
+/* Gann's Square of Nine: scoped styles for SPA mount (.topic-gann) */
+.topic-gann {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--fg);
+}
+
+.topic-gann a { color: var(--cyan); }
+.topic-gann b { color: var(--c-hot); font-weight: normal; }
+.topic-gann i { color: var(--yellow); font-style: normal; }
+.topic-gann .dim { color: var(--dim); }
+.topic-gann .up { color: var(--c-cold); }
+.topic-gann .down { color: var(--c-hot); }
+
+.topic-gann canvas {
+  display: block;
+  touch-action: manipulation;
+}
+
+.topic-gann .slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.topic-gann .slider-row span {
+  display: flex;
+  justify-content: space-between;
+}
+.topic-gann input[type="range"] {
+  width: 100%;
+  accent-color: var(--c-sel);
+  cursor: pointer;
+}
+
+.topic-gann .gann-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.topic-gann .gann-table th,
+.topic-gann .gann-table td {
+  padding: 1px 0;
+  text-align: right;
+  font-weight: normal;
+}
+.topic-gann .gann-table th:first-child,
+.topic-gann .gann-table td:first-child { text-align: left; }
+.topic-gann .gann-table thead th { border-bottom: 1px dashed var(--line); }
+.topic-gann .gann-table .best td { color: var(--c-hot); }
+
+.topic-gann .gann-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.topic-gann button:disabled { opacity: 0.5; cursor: default; }
+
+.topic-gann .gann-notes h3 {
+  font-size: inherit;
+  font-weight: normal;
+  color: var(--green);
+  margin: 12px 0 4px;
+}
+.topic-gann .gann-notes h3::before { content: "> "; color: var(--dim); }
+
+/* ---------- desktop tiled TUI layout ---------- */
+.desk-slot.topic-gann .gann-tiled {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.desk-slot.topic-gann .gann-pane {
+  font-size: var(--fs);
+  line-height: 1.12;
+  padding-right: 4px;
+}
+.desk-slot.topic-gann .gann-table,
+.desk-slot.topic-gann .gann-row {
+  margin: calc(var(--fs) * 0.3) 0;
+}
+
+/* ---------- mobile / scroll layout ---------- */
+#viewport.is-topic.topic-gann main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+#viewport.is-topic.topic-gann .gann-views { margin-top: 0; }
+#viewport.is-topic.topic-gann button {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#viewport.is-topic.topic-gann button.primary {
+  color: var(--c-selfg);
+  background: var(--c-sel);
+  border-color: var(--c-sel);
+}
+#viewport.is-topic.topic-gann button.on {
+  color: var(--bg);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+#viewport.is-topic.topic-gann .status {
+  margin: 6px 0 12px;
+  color: var(--dim);
+}
