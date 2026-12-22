@@ -5,6 +5,8 @@
 //   img  : preview picture, when it is not <path>/preview.jpg
 //-----------------------------------------------------
 export const pages = [
+  { path: "gann", tag: "math", date: "2026-12-22", title: "Gann's Square of Nine",
+    desc: "Real prices on an old trader's number spiral, calculated on our server, plus a test of its angles on random prices" },
   { path: "ant", tag: "algo", date: "2026-12-20", title: "Ant Colony Simulation",
     desc: "Emergent foraging with dual pheromone trails: draw walls or food and watch the swarm find the shortest path" },
   { path: "fluid", tag: "phys", date: "2026-12-17", title: "Draw in a Fluid",
