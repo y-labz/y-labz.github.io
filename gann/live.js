@@ -98,7 +98,7 @@ export function printResult(out, data, ms) {
   if (!shown) priceRow();
   out.append(table);
 
-  const source = line(out, [data.source.text + " · " + data.source.licence + " · ", "dim"]);
+  const source = line(out, [data.simulated ? data.source.text : `${data.source.text} · ${data.source.licence} · `, "dim"]);
   if (!data.simulated && /^https:\/\//.test(data.source.url)) {
     const a = document.createElement("a");
     a.href = data.source.url;
