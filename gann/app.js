@@ -91,7 +91,7 @@ const NOTES_HTML = `
   </p>
   <h3>live view</h3>
   <p>
-    Our server fetches daily prices, finds the latest swing low and works out
+    Once a day our server fetches new prices, finds the latest swing low and works out
     a level every 45° from it. This page only draws the answer. The unit is a
     choice: ours puts neighbouring levels one to three normal daily moves
     apart, so euros are counted in pips and Bitcoin in hundreds of dollars.
@@ -389,7 +389,7 @@ export function mount(ctx) {
     printWaiting(out, name);
     if (picture === "live") setView(view);
     try {
-      const { body, ms } = await ask("/gann/" + name, signal);
+      const { body, ms } = await ask(`/gann/${name}.json`, signal);
       if (signal.aborted || symbol !== name) return;
       printResult(out, body, ms); // before `live`, so a broken answer is never drawn
       live = body;

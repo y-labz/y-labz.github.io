@@ -4,6 +4,7 @@
 const API = "https://demo-api.y-labz.workers.dev/v1";
 const TIMEOUT = 10000;
 const FRESH = 5 * 60 * 1000; // ask again after this long
+const OLD = 6 * 24 * 60 * 60 * 1000; // covers long weekends
 
 const answers = new Map(); // path -> { at, body }
 
@@ -15,8 +16,8 @@ export async function ask(path, signal) {
     credentials: "omit",
     signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
   });
+  if (!response.ok) throw new Error("the server answered " + response.status);
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "error " + response.status);
   answers.set(path, { at: Date.now(), body });
   return { body, ms: Math.max(1, Math.round(performance.now() - began)) };
 }
@@ -67,7 +68,7 @@ export function printResult(out, data, ms) {
   promptLine(out, data.symbol);
   line(out, [ms ? `200 OK, ${ms} ms, calculated on the server` : "200 OK, answered a moment ago", "dim"]);
   if (data.simulated) line(out, ["SIMULATED: made-up prices, not a real index", "warn"]);
-  if (data.stale) line(out, [`OUT OF DATE: the source has sent nothing since ${data.asOf}`, "warn"]);
+  if (Date.now() - Date.parse(data.asOf) > OLD) line(out, [`OUT OF DATE: the source has sent nothing since ${data.asOf}`, "warn"]);
   const row = (key, value, note = "") => line(out, [key.padEnd(7), "key"], [value, "val"], [note && "  " + note, "dim"]);
   row("price", priceText(data, data.price), data.asOf);
   row("start", priceText(data, data.start.close), data.start.date);
