@@ -108,3 +108,11 @@
   margin: 6px 0 12px;
   color: var(--dim);
 }
+
+/* ---------- live view ---------- */
+.topic-gann .gann-out p { margin: 0 0 2px; }
+.topic-gann .gann-out .key { color: var(--dim); white-space: pre; }
+.topic-gann .gann-out .val { color: var(--c-hot); }
+.topic-gann .gann-out .cmd { color: var(--green); }
+.topic-gann .gann-out .warn { color: var(--c-bg); background: var(--yellow); padding: 0 4px; }
+.topic-gann .gann-out .now td { color: var(--c-bg); background: var(--fg); }

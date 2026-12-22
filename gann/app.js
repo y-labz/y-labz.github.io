@@ -1,8 +1,9 @@
-// Gann's Square of Nine: SPA topic module. Two views on one canvas: the number
-// square with levels around a chosen price, and a random stock walking between
-// those levels. All prices are simulated.
+// Gann's Square of Nine: SPA topic module. Three views on one canvas: levels on
+// up-to-date prices from the demo API (live.js), the number square with levels
+// around a chosen price, and a random stock walking between those levels.
 //-----------------------------------------------------
 import { ANGLES, LEVELS, START, angleOf, angleTest, cellOf, level, numberAt, randomStock } from "./square.js";
+import { ask, dayAt, drawLive, priceText, printError, printResult, printWaiting } from "./live.js";
 import { mountTopicDesk } from "../js/core/topic-desk.js";
 import { THEME_NAMES } from "../js/core/retro.js";
 
@@ -11,41 +12,51 @@ export const style = new URL("./style.css", import.meta.url).href;
 const SIDE = 15;               // cells per side of the drawn square
 const MAX_PRICE = SIDE * SIDE; // 225, its last number
 const START_PRICE = 100;
+const SYMBOLS = ["EURUSD", "BTCUSD", "US10Y", "SIM500"]; // served by the API
 const BATCH = 100;             // stocks per click on "+100 stocks"
 
 const GANN_FKEYS = [
   ["F1", "Help", "help"],
   ["F2", "Theme", "theme"],
-  ["F3", "Stock", "stock"],
+  ["F3", "Next", "next"],
   ["F4", "CRT", "crt"],
   ["F7", "View", "view"],
   ["F8", "Reset", "reset"],
   ["F10", "Home", "home"],
 ];
 
-const GANN_TAGLINE = "pick a number, read its levels, then test the angles on random prices";
+const GANN_TAGLINE = "real prices on Gann's number square, calculated on our server";
 
 const GANN_HELP = [
   [["USAGE", "green"]],
   [["  click a number  ", "yellow"], ["use it as the start price", "fg"]],
-  [["  levels / random ", "yellow"], ["switch between the two views", "fg"]],
+  [["  live            ", "yellow"], ["levels on up-to-date prices", "fg"]],
+  [["  levels / random ", "yellow"], ["the number square / random prices", "fg"]],
   [],
   [["FUNCTION KEYS", "green"]],
   [["  F1  Help        ", "cyan"], ["show this help box", "fg"]],
   [["  F2  Theme       ", "cyan"], ["cycle colour palette", "fg"]],
-  [["  F3  Stock       ", "cyan"], ["simulate a new random stock", "fg"]],
+  [["  F3  Next        ", "cyan"], ["next symbol, or a new random stock", "fg"]],
   [["  F4  CRT         ", "cyan"], ["toggle scanlines and glow", "fg"]],
-  [["  F7  View        ", "cyan"], ["cycle levels / random / notes", "fg"]],
+  [["  F7  View        ", "cyan"], ["cycle live / levels / random / notes", "fg"]],
   [["  F8  Reset       ", "cyan"], [`start price ${START_PRICE}, clear the tally`, "fg"]],
   [["  F10 Home        ", "cyan"], ["return to topics (cd ..)", "fg"]],
   [],
   [["COMMANDS", "green"]],
+  [["  run gann <sym>  ", "cyan"], [SYMBOLS.join(" "), "fg"]],
   [["  price <n>       ", "cyan"], [`start price, 1 to ${MAX_PRICE}`, "fg"]],
   [["  cents           ", "cyan"], ["quote the price in cents / dollars", "fg"]],
   [["  stock  batch    ", "cyan"], [`simulate one stock / ${BATCH} stocks`, "fg"]],
   [["  font [n|+|-]    ", "cyan"], ["size 10-32, +, -, or auto", "fg"]],
   [["  theme [name]    ", "cyan"], [THEME_NAMES.join(" | "), "fg"]],
 ];
+
+const LIVE_HTML = `
+  <div class="gann-row">
+    ${SYMBOLS.map(s => `<button type="button" class="tui-btn" data-symbol="${s}">${s}</button>`).join("")}
+  </div>
+  <div class="gann-out" id="live-out" aria-live="polite"></div>
+`;
 
 const LEVELS_HTML = `
   <label class="slider-row">
@@ -78,6 +89,13 @@ const NOTES_HTML = `
     The <b>Square of Nine</b> is a number spiral named after the trader
     W. D. Gann. Fans of it read support and resistance levels off its angles.
   </p>
+  <h3>live view</h3>
+  <p>
+    Our server fetches daily prices, finds the latest swing low and works out
+    a level every 45° from it. This page only draws the answer. The unit is a
+    choice: ours puts neighbouring levels roughly one normal day's move apart,
+    so euros are counted in pips and Bitcoin in hundreds of dollars.
+  </p>
   <h3>it is all square roots</h3>
   <p>
     One full turn outward adds 2 to the square root. So a level is
@@ -97,8 +115,9 @@ const NOTES_HTML = `
   </p>
   <h3>small print</h3>
   <p>
-    Every price here is simulated: 1.5% daily moves, no trend, gaps or fees.
-    This page does not test Gann on real markets, and it is not financial
+    The live view shows daily closes, except SIM500, which is made up. The
+    random view is simulated: 1.5% daily moves, no trend, gaps or fees. Nothing
+    here shows that Gann levels work on real markets, and it is not financial
     advice.
   </p>
 `;
@@ -131,12 +150,14 @@ export function mount(ctx) {
             <div class="tui-panel-head">
               <span class="title-box">gann</span>
               <span class="tabs">
+                <button type="button" class="tab" data-view="live">Live</button>
                 <button type="button" class="tab" data-view="levels">Levels</button>
                 <button type="button" class="tab" data-view="random">Random</button>
                 <button type="button" class="tab" data-view="notes">Notes</button>
               </span>
             </div>
-            <div class="gann-pane tui-scroll" data-pane="levels">${LEVELS_HTML}</div>
+            <div class="gann-pane tui-scroll" data-pane="live">${LIVE_HTML}</div>
+            <div class="gann-pane tui-scroll" data-pane="levels" hidden>${LEVELS_HTML}</div>
             <div class="gann-pane tui-scroll" data-pane="random" hidden>${RANDOM_HTML}</div>
             <div class="gann-pane gann-notes tui-scroll" data-pane="notes" hidden>${NOTES_HTML}</div>
           </section>
@@ -148,18 +169,20 @@ export function mount(ctx) {
     el.innerHTML = `
       <header>
         <h1>Gann's Square of Nine</h1>
-        <p class="tagline">tap a number, read its levels, then test the angles on random prices</p>
+        <p class="tagline">real prices on a number square, calculated on our server</p>
       </header>
       <main>
         <section class="panel">
           <h2 class="tui-heading"><span class="title-box" id="gann-title"></span><span class="hint-box" id="gann-hint"></span></h2>
           <div class="gann-row gann-views">
+            <button type="button" class="tui-btn" data-view="live">Live</button>
             <button type="button" class="tui-btn" data-view="levels">Levels</button>
             <button type="button" class="tui-btn" data-view="random">Random</button>
           </div>
           <div class="stage">${canvasHtml}</div>
           <p class="status" id="gann-status" aria-live="polite"></p>
-          <div class="gann-pane" data-pane="levels">${LEVELS_HTML}</div>
+          <div class="gann-pane" data-pane="live">${LIVE_HTML}</div>
+          <div class="gann-pane" data-pane="levels" hidden>${LEVELS_HTML}</div>
           <div class="gann-pane" data-pane="random" hidden>${RANDOM_HTML}</div>
         </section>
         <section class="panel gann-notes">
@@ -176,8 +199,11 @@ export function mount(ctx) {
   const g = canvas.getContext("2d");
   const priceInput = $("in-price");
 
-  let view = "levels";    // open pane
-  let picture = "levels"; // what the canvas shows; notes keep the last one
+  let view = "live";      // open pane
+  let picture = "live";   // what the canvas shows; notes keep the last one
+  let symbol = SYMBOLS[0];
+  let live = null;        // the API's answer for `symbol`, once it is here
+  let hoverDay = null;
   let price = START_PRICE;
   let cents = false;
   let stock = null;       // { moves, rows, best }
@@ -332,7 +358,8 @@ export function mount(ctx) {
     g.fillStyle = colors.bg;
     g.fillRect(0, 0, size, size);
     if (picture === "levels") drawSquare();
-    else drawStock();
+    else if (picture === "random") drawStock();
+    else if (live) drawLive(g, size, live, colors, retro.mix, hoverDay);
   }
 
   function scheduleDraw() {
@@ -346,6 +373,37 @@ export function mount(ctx) {
     canvas.style.width = canvas.style.height = size + "px";
     canvas.width = canvas.height = Math.round(size * dpr);
     scheduleDraw();
+  }
+
+  // ---------- live view ----------
+
+  async function showSymbol(name) {
+    symbol = name;
+    live = null;
+    hoverDay = null;
+    for (const btn of el.querySelectorAll("[data-symbol]")) {
+      btn.classList.toggle("primary", btn.dataset.symbol === name);
+      btn.setAttribute("aria-pressed", String(btn.dataset.symbol === name));
+    }
+    const out = $("live-out");
+    printWaiting(out, name);
+    if (picture === "live") setView(view);
+    try {
+      const { body, ms } = await ask("/gann/" + name, signal);
+      if (signal.aborted || symbol !== name) return;
+      printResult(out, body, ms); // before `live`, so a broken answer is never drawn
+      live = body;
+    } catch (error) {
+      if (signal.aborted || symbol !== name) return;
+      printError(out, name, error);
+    }
+    if (picture === "live") setView(view);
+  }
+
+  // "eur", "btc" or "EUR/USD" are fine too
+  function findSymbol(text) {
+    const asked = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return asked.length < 3 ? undefined : SYMBOLS.find(s => s.startsWith(asked));
   }
 
   // ---------- levels view ----------
@@ -362,7 +420,9 @@ export function mount(ctx) {
   }
 
   function idleStatus() {
-    if (picture === "levels") {
+    if (picture === "live") {
+      showStatus(live ? "dashed: levels · solid: the two nearest" : "");
+    } else if (picture === "levels") {
       showStatus(`start ${price} · filled: 90° steps · outlined: 45°`);
     } else {
       showStatus("squares are levels · thicker line = more trips");
@@ -456,18 +516,22 @@ export function mount(ctx) {
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", String(on));
     }
-    $("gann-title").textContent = picture === "levels" ? "square of nine" : "random stock";
-    $("gann-hint").textContent = picture === "levels" ? "(√p ± angle/180)²" : "start: 100";
-    canvas.style.cursor = picture === "levels" ? "pointer" : "default";
-    canvas.setAttribute("aria-label", picture === "levels"
-      ? "Square of Nine number spiral with levels marked around the start price"
-      : "Moves of a random stock between levels on the spiral");
+    const [title, hint, label] = {
+      live: [symbol + (live && live.simulated ? " (simulated)" : ""), live ? live.asOf : "", `Daily closes of ${symbol} with Gann levels; the levels are in the table`],
+      levels: ["square of nine", "(√p ± angle/180)²", "Square of Nine number spiral with levels marked around the start price"],
+      random: ["random stock", "start: 100", "Moves of a random stock between levels on the spiral"],
+    }[picture];
+    $("gann-title").textContent = title;
+    $("gann-hint").textContent = hint;
+    $("gann-hint").hidden = !hint;
+    canvas.style.cursor = picture === "levels" ? "pointer" : picture === "live" ? "crosshair" : "default";
+    canvas.setAttribute("aria-label", label);
     idleStatus();
     scheduleDraw();
   }
 
   function cycleView() {
-    const names = isTiled ? ["levels", "random", "notes"] : ["levels", "random"];
+    const names = isTiled ? ["live", "levels", "random", "notes"] : ["live", "levels", "random"];
     setView(names[(names.indexOf(view) + 1) % names.length]);
   }
 
@@ -493,11 +557,22 @@ export function mount(ctx) {
     if (n !== null) setPrice(n);
   }, { signal });
   canvas.addEventListener("pointermove", e => {
+    if (picture === "live" && live) {
+      hoverDay = dayAt(live, size, e.clientX - canvas.getBoundingClientRect().left);
+      const day = live.history[hoverDay];
+      showStatus(`${day.date}: ${priceText(live, day.close)}`);
+      scheduleDraw();
+      return;
+    }
     if (picture !== "levels" || e.pointerType !== "mouse") return;
     const n = numberUnder(e);
     if (n !== null) showStatus(describe(n));
   }, { signal });
-  canvas.addEventListener("pointerleave", idleStatus, { signal });
+  canvas.addEventListener("pointerleave", () => {
+    hoverDay = null;
+    idleStatus();
+    scheduleDraw();
+  }, { signal });
   priceInput.addEventListener("input", () => setPrice(Number(priceInput.value)), { signal });
 
   // Drop focus after a mouse click so typing goes back to the desktop prompt
@@ -508,6 +583,7 @@ export function mount(ctx) {
   onClick($("btn-unit"), toggleCents);
   onClick($("btn-stock"), newStock);
   onClick($("btn-batch"), runBatch);
+  for (const btn of el.querySelectorAll("[data-symbol]")) onClick(btn, () => showSymbol(btn.dataset.symbol));
   for (const btn of el.querySelectorAll("[data-view]")) onClick(btn, () => setView(btn.dataset.view));
 
   onTheme(syncColors);
@@ -525,19 +601,35 @@ export function mount(ctx) {
       newStock();
       flash("new random stock", "green");
     };
+    const runCmd = (args, { flash }) => {
+      const name = findSymbol(args[0] || symbol);
+      if (!name) {
+        flash("run gann: " + SYMBOLS.join(" | "), "red");
+        return;
+      }
+      setView("live");
+      showSymbol(name);
+      flash("run gann " + name, "green");
+    };
     mountTopicDesk(ctx, {
       slug: "gann",
       tagline: GANN_TAGLINE,
       fkeys: GANN_FKEYS,
       help: GANN_HELP,
       promptEl: $("topic-prompt"),
-      lsFiles: "square.js  bench.mjs  ..",
+      lsFiles: "live.js  square.js  bench.mjs  ..",
       onAction(act, { flash }) {
-        if (act === "stock") stockCmd(flash);
+        if (act === "next" && picture === "random") stockCmd(flash);
+        else if (act === "next") runCmd([SYMBOLS[(SYMBOLS.indexOf(symbol) + 1) % SYMBOLS.length]], { flash });
         else if (act === "view") { cycleView(); flash("view: " + view, "cyan"); }
         else if (act === "reset") { reset(); flash("reset", "cyan"); }
       },
       commands: {
+        run(args, tools) {
+          if ((args[0] || "").toLowerCase() === "gann") args = args.slice(1);
+          runCmd(args, tools);
+        },
+        gann: runCmd,
         price(args, { flash }) {
           const n = Number(args[0]);
           if (!args[0] || !Number.isInteger(n) || n < 1 || n > MAX_PRICE) {
@@ -566,6 +658,7 @@ export function mount(ctx) {
 
   syncColors();
   renderLevels();
-  setView("levels");
+  setView("live");
+  showSymbol(symbol);
   resize();
 }
