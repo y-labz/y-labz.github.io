@@ -2,6 +2,9 @@
 // Bayer-dithered image utilities for the SPA shell and all topic views.
 //-----------------------------------------------------
 export const KOFI = "https://ko-fi.com/ylabz";
+// Tip addresses, also in index.html and llms.txt. ETH is for Ethereum mainnet.
+export const ETH = "0x8a37462e1d12c5dde985dc7f84072db18010891f";
+export const BTC = "bc1qa8ayvk5qxv95x83g039ya2zawz6nq95tky7ky4";
 export const TAG_COLORS = {
   phys: "blue",
   math: "yellow",
