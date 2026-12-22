@@ -93,8 +93,8 @@ const NOTES_HTML = `
   <p>
     Our server fetches daily prices, finds the latest swing low and works out
     a level every 45° from it. This page only draws the answer. The unit is a
-    choice: ours puts neighbouring levels roughly one normal day's move apart,
-    so euros are counted in pips and Bitcoin in hundreds of dollars.
+    choice: ours puts neighbouring levels one to three normal daily moves
+    apart, so euros are counted in pips and Bitcoin in hundreds of dollars.
   </p>
   <h3>it is all square roots</h3>
   <p>
