@@ -947,6 +947,7 @@ html.crt-on[data-look="desk"] #win::after {
 
 .home-mobile #quote { margin-top: 22px; line-height: 1.15; }
 .home-mobile #kofi { display: block; margin-top: 14px; padding: 8px 0; line-height: 1.2; }
+.home-mobile #bots { margin: 4px 0 14px; line-height: 1.2; overflow-wrap: anywhere; }
 .home-mobile .nowrap { white-space: nowrap; }
 .home-mobile .blink { animation: blink-hide 1s steps(2, start) infinite; }
 
