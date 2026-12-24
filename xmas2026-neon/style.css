@@ -6,8 +6,8 @@
 html[data-theme="phosphor"] {
   --bg: #030a05;
   --bg-deep: #010502;
-  --panel-bg: rgba(4, 16, 8, 0.94);
-  --panel-cover: rgba(6, 22, 11, 0.97);
+  --panel-bg: rgba(4, 16, 8, 0.98);
+  --panel-cover: #05160b;
   --fg: #5cff8d;
   --fg-dim: #267542;
   --fg-bright: #e9fff0;
@@ -26,8 +26,8 @@ html[data-theme="phosphor"] {
 html[data-theme="amber"] {
   --bg: #0d0702;
   --bg-deep: #050300;
-  --panel-bg: rgba(22, 12, 3, 0.94);
-  --panel-cover: rgba(28, 15, 4, 0.97);
+  --panel-bg: rgba(22, 12, 3, 0.98);
+  --panel-cover: #1b0f04;
   --fg: #ffb84d;
   --fg-dim: #8a5618;
   --fg-bright: #fff4d6;
@@ -46,8 +46,8 @@ html[data-theme="amber"] {
 html[data-theme="frost"] {
   --bg: #030912;
   --bg-deep: #01040a;
-  --panel-bg: rgba(5, 16, 30, 0.94);
-  --panel-cover: rgba(8, 22, 42, 0.97);
+  --panel-bg: rgba(5, 16, 30, 0.98);
+  --panel-cover: #061529;
   --fg: #7de4ff;
   --fg-dim: #2b6782;
   --fg-bright: #f2fbff;
@@ -66,8 +66,8 @@ html[data-theme="frost"] {
 html[data-theme="crimson"] {
   --bg: #0f0306;
   --bg-deep: #070103;
-  --panel-bg: rgba(24, 6, 11, 0.94);
-  --panel-cover: rgba(32, 8, 15, 0.97);
+  --panel-bg: rgba(24, 6, 11, 0.98);
+  --panel-cover: #1e070e;
   --fg: #ff6e85;
   --fg-dim: #8a2c3d;
   --fg-bright: #fff0f3;
@@ -491,13 +491,13 @@ body {
 }
 
 .tree-art {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(9.2px, 1.1vw, 12.5px);
+  flex: 0 0 auto;
+  display: block;
+  width: 100%;
+  margin: auto 0;
+  font-size: clamp(9.5px, 1.12vw, 12.6px);
   line-height: 1.24;
-  text-align: left;
+  text-align: center;
   padding: 4px 0;
 }
 
@@ -735,30 +735,106 @@ body {
 
 @media (max-width: 720px) {
   :root {
-    --card-w: min(320px, 88vw);
-    --card-h: min(420px, 60vh);
+    --card-w: min(432px, 88vw);
+    --card-h: min(376px, 40.5vh);
   }
   .hide-sm {
     display: none;
   }
   .terminal-header {
     padding: 6px 10px;
+    gap: 5px;
+    justify-content: center;
+  }
+  .header-left,
+  .header-right {
+    justify-content: center;
+  }
+  .card-stage {
+    padding: 10px 8px 24px;
+  }
+  /* True vertical 3D pop-up greeting card fold for 9:16 portrait screens */
+  .card-cover {
+    transform-origin: center top;
+    transform: translateZ(3px) rotateX(0deg);
+  }
+  .face-inside-left {
+    transform: rotateX(180deg) translateZ(1px);
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid var(--gold);
+  }
+  .face-inside-right {
+    border-left: 1px solid var(--border);
+    border-top: 2px solid var(--gold);
   }
   .card-assembly.is-open {
-    transform: translateX(0%) scale(0.92);
+    transform: translateY(50%);
   }
   .card-assembly.is-open .card-cover {
-    transform: translateZ(3px) rotateY(-172deg);
-    opacity: 0.1;
+    transform: translateZ(3px) rotateX(166deg);
+    opacity: 1;
   }
-  /* On narrow phones show stacked friendly spread by flipping cover fully away */
   .card-face {
-    padding: 9px 10px;
+    padding: 9px 11px;
+  }
+  .cover-art,
+  .back-art {
+    font-size: clamp(9.5px, 2.5vw, 12px);
+    line-height: 1.18;
+  }
+  .tree-art {
+    font-size: clamp(9.8px, 2.45vw, 12px);
+    line-height: 1.18;
+    padding: 2px 0;
+  }
+  .face-topbar {
+    font-size: 9.5px;
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+  }
+  .countdown-box {
+    padding: 4px 6px;
+    margin-top: 4px;
+  }
+  .countdown-label {
+    font-size: 8.5px;
+    margin-bottom: 2px;
+  }
+  .countdown-value {
+    font-size: 13px;
+  }
+  .realm-tabs {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  .realm-tab {
+    font-size: 9px;
+    padding: 2px 5px;
+  }
+  .wish-header {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+  .wish-output {
+    font-size: 11px;
+    line-height: 1.32;
+  }
+  .wish-footer {
+    font-size: 8.5px;
+    margin-top: 4px;
+    padding-top: 3px;
   }
   .stage-hint {
     font-size: 9.5px;
+    bottom: 6px;
+  }
+  .terminal-footer {
+    padding: 5px 10px 7px;
   }
   .cli-prompt {
     font-size: 10.5px;
+  }
+  .cli-input {
+    font-size: 11px;
   }
 }

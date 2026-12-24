@@ -481,7 +481,7 @@
       }
 
       // Fireworks sparks
-      ctx.font = "15px 'JetBrains Mono', Consolas, monospace";
+      ctx.font = "bold 17px 'JetBrains Mono', Consolas, monospace";
       for (let i = 0; i < this.sparks.length; i++) {
         const sp = this.sparks[i];
         ctx.globalAlpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
@@ -580,7 +580,7 @@
         }
         return out;
       });
-      this.treeEl.innerHTML = '<span>' + htmlLines.join('\n') + '</span>';
+      this.treeEl.innerHTML = htmlLines.join('\n');
     }
 
     updateCountdown() {
