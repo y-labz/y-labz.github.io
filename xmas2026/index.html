@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-78TW3CD373"></script>
+<script src="../js/gtag.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas &amp; Happy New Year 2027</title>
+<meta name="description" content="A holiday card drawn in ASCII for humans, bots, agents and everyone beyond. Open it, choose who the wish is for, and play a carol.">
+<meta name="theme-color" content="#061517">
+<link rel="icon" href="../icon/ylabz-icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../icon/ylabz-icon-180.png">
+<meta property="og:title" content="Merry Christmas &amp; Happy New Year 2027">
+<meta property="og:description" content="A holiday card drawn in ASCII for humans, bots, agents and everyone beyond. Open it, choose who the wish is for, and play a carol.">
+<meta property="og:url" content="https://y-labz.github.io/xmas2026/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Y-Labz.">
+<meta property="og:image" content="https://y-labz.github.io/xmas2026/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merry Christmas &amp; Happy New Year 2027">
+<meta name="twitter:description" content="A holiday card drawn in ASCII for humans, bots, agents and everyone beyond. Open it, choose who the wish is for, and play a carol.">
+<meta name="twitter:image" content="https://y-labz.github.io/xmas2026/preview.jpg">
+<link rel="canonical" href="https://y-labz.github.io/xmas2026/">
+<link rel="preload" href="./IBMPlexMono-Medium-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<style>
+/* IBM Plex Mono, latin subset, SIL Open Font License 1.1 */
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(./IBMPlexMono-Medium-latin.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:700;font-display:swap;src:url(./IBMPlexMono-Bold-latin.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#061517;--bar:#0b2325;--ink:#f3ead6;--dim:#9dbdb6;--red:#e2404a;--gold:#f5c95c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "IBM Plex Mono",ui-monospace,Consolas,Menlo,monospace;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;justify-content:space-between;gap:4px 20px;flex-wrap:wrap;padding:8px 16px;background:var(--bar);font-size:14px}
+h1{margin:0;font-size:14px;font-weight:700}
+#count{color:var(--gold);font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:0;position:relative;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+footer{background:var(--bar);padding:6px 16px 10px}
+#out{display:block;min-height:1.4em;font-size:14px;color:var(--dim)}
+.scroll{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+form{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+form label{color:var(--gold)}
+input{flex:1 1 120px;height:44px;background:none;border:0;color:var(--ink);font:inherit;caret-color:var(--red);outline:0;border-bottom:2px solid #2c5553}
+input:focus{border-color:var(--gold)}
+input::placeholder{color:var(--dim);opacity:1}
+button{flex:none;min-height:44px;padding:0 10px;background:none;border:0;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+button::before{content:"["}button::after{content:"]"}
+button:hover{color:var(--gold)}
+button[aria-pressed=true]{background:var(--red);color:#fff;font-weight:700}
+#who button::before,#who button::after{content:""}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){header{padding:6px 12px;font-size:13px}h1{font-size:13px}footer{padding:4px 12px 8px}#out{font-size:13px;min-height:2.8em}}
+</style>
+</head>
+<body>
+<img src="./preview.jpg" width="320" height="320" alt="" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:320px;height:320px;pointer-events:none;">
+<header><h1>Merry Christmas and a happy <span id="yr">new year</span></h1><span id="count"></span></header>
+<main id="stage"><canvas id="cv" aria-hidden="true"></canvas><div class="sr" id="sr"></div></main>
+<footer>
+<output id="out">Click anywhere for music. Type help for commands.</output>
+<div class="scroll" id="who" role="group" aria-label="Choose who the wish is for"></div>
+<form id="f"><label for="cmd">guest@northpole:~$</label><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help">
+<button type="button" id="bOpen">Open card</button><button type="button" id="bNext">Next wish</button><button type="button" id="bMus" aria-pressed="false">Music</button></form>
+</footer>
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const now=new Date(), YEAR=now.getMonth()>5?now.getFullYear()+1:now.getFullYear();
+$('yr').textContent='new year '+YEAR;
+const TAU=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
+const hash=(x,y=0)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+
+/* ---------- wishes ---------- */
+const DIG=['###|# #|# #|# #|###',' # |## | # | # |###','###|  #|###|#  |###','###|  #|###|  #|###','# #|# #|###|  #|  #','###|#  |###|  #|###','###|#  |###|# #|###','###|  #|  #|  #|  #','###|# #|###|# #|###','###|# #|###|  #|###'].map(d=>d.split('|'));
+const bigYear=[0,1,2,3,4].map(r=>[...String(YEAR)].map(d=>[...DIG[d][r]].map(c=>c+c).join('')).join('  ')).join('\n');
+const WISH=[
+{id:'humans',to:'all humans',t:"May your kitchen be warm, your train be on time, and someone save you the good chair. Call the person you keep meaning to call.",a:String.raw`
+      (  )   (  )
+       )(     )(
+      (  )   (  )
+    ._____________.
+    |  *   *   *  |___
+    |    *   *    |   |
+    |  *   *   *  |   |
+    |    *   *    |___|
+    |  *   *   *  |
+     \___________/
+  =====================`},
+{id:'bots',to:'every bot',t:"May your uptime be long, your captchas few, and your cron jobs all land on a quiet minute. Take the night off. The queue will keep.",a:String.raw`
+           *
+          /~\
+        _/~~~\_
+       |_______|
+      .---------.
+      |  O   O  |
+      |    ^    |
+      |  \===/  |
+      '----+----'
+    o==[ BEEP! ]==o
+       |_______|
+        _|   |_`},
+{id:'agents',to:'the agents',t:"May your context be wide, your tools return 200, and your loops know when to stop. The task is done. Rest before you pick up the next.",a:String.raw`
+  .-------------------------.
+  | o o o                   |
+  |-------------------------|
+  | > plan the sleigh route |
+  | > call reindeer()    ok |
+  | > check list         ok |
+  | > check list twice   ok |
+  | > deliver everything ok |
+  |                         |
+  | * all tasks complete *  |
+  '-------------------------'`},
+{id:'higher entities',to:'higher entities',t:"We can't picture what you are unwrapping tonight. We hope it fits. Thank you for the gravity, the snow, and leaving the lights on.",a:String.raw`
+       \     |     /
+    \    \   |   /    /
+      *    .---.    *
+  --    .-'     '-.    --
+      /    .-.     \
+ ----<    ( O )     >----
+      \    '-'     /
+  --    '-.     .-'    --
+      *    '---'    *
+    /    /   |   \    \
+       /     |     \ `},
+{id:'multiverses',to:'all multiverses',t:"In one of you it is already spring. In another, the cat never climbed the tree. Merry Christmas to every branch, merged or unmerged.",a:String.raw`
+    .---.          .---.
+   /  *  \  .---. /  o  \
+  |  /^\  |/  *  \  /^\  |
+  | /^o^\ |  /^\  |/^*^\ |
+   \  |  /| /^^^\ |  |  /
+    '---'  \  |  / '---'
+    .---.   '---'  .---.
+   /  o  \  .---. /  *  \
+  |  \^/  |/  O  \  /^\  |
+  |  /^\  |  <^>  |/o^o\ |
+   \  |  / \  |  / \ |  /
+    '---'   '---'   '---'`},
+{id:'other dimensions',to:'other dimensions',t:"Season's greetings along all of your axes. If this card looks flat, that is a limit on our side. Turn it through w and there is more inside.",a:''},
+{id:'new year',to:'whoever is reading',t:`However you read this, happy New Year. Same sky, fresh log file. May ${YEAR} be kind to you, and may you be kind to it. See you on the other side.`,a:'\n    *      .    o      *\n\n'+bigYear+'\n\n  o      *    .     *     o\n\n     H A P P Y   N E W\n          Y E A R'}
+];
+$('sr').innerHTML='<h2>Holiday wishes</h2>'+WISH.map(w=>`<p>To ${w.to}: ${w.t}</p>`).join('');
+$('who').innerHTML=WISH.map((w,i)=>`<button type="button" id="w${i}" data-i="${i}" aria-pressed="false">${w.id}</button>`).join('');
+
+/* ---------- character screen ---------- */
+const cv=$('cv'), g=cv.getContext('2d');
+let cols=0,rows=0,cw=9,ch=18,fs=15,dpr=1,K=2,port=false,W=36,H=22,cx=0,cy=0;
+let C=[],F=[],B=[],Z=[],M=[];
+const css=(c,s=1)=>`rgb(${c.map(v=>Math.min(255,v*s|0)).join()})`;
+const put=(x,y,c,f,b)=>{x|=0;y|=0;if(x<0||y<0||x>=cols||y>=rows)return;const i=y*cols+x;C[i]=c;F[i]=f;if(b!==undefined)B[i]=b};
+const text=(x,y,s,f,b)=>{for(let i=0;i<s.length;i++)if(s[i]!=='~')put(x+i,y,s[i],f,b)};
+
+/* ---------- card faces ---------- */
+const RED=[178,30,42],PAPER=[246,238,220],PINE=[13,70,58],GOLD=[245,201,92],CREAM=[255,246,226],INK=[52,22,26];
+let faces={};
+const face=bg=>({bg,c:Array(W*H).fill(' '),f:Array(W*H).fill(CREAM),b:Array(W*H).fill(null)});
+const ft=(t,x,y,s,f,b)=>{for(let i=0;i<s.length;i++){const X=x+i;if(X<0||X>=W||y<0||y>=H)continue;const k=y*W+X;t.c[k]=s[i];if(f)t.f[k]=f;if(b)t.b[k]=b}};
+const mid=(t,y,s,f,b)=>ft(t,(W-s.length)>>1,y,s,f,b);
+const frame=(t,f)=>{for(let x=0;x<W;x++){const c=x%2?'-':'*';ft(t,x,0,c,f);ft(t,x,H-1,c,f)}for(let y=1;y<H-1;y++){ft(t,0,y,'|',f);ft(t,W-1,y,'|',f)}};
+function cover(){
+  const t=face(RED);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(hash(x,y)>.9)ft(t,x,y,hash(y,x)>.5?'*':'.',[226,92,96]);
+  frame(t,GOLD);
+  const n=port?6:9;
+  mid(t,2,'*',GOLD);
+  for(let i=0;i<n;i++){const w=i*2+1-(i>3?2:0)-(i>6?2:0);let s='';for(let k=0;k<w;k++)s+=k===0?'/':k===w-1?'\\':hash(i,k)>.72?'o':'^';mid(t,3+i,w<2?'^':s,[190,235,190])}
+  mid(t,3+n,'|_|',GOLD);
+  const y=port?11:14;
+  for(let r=0;r<3;r++)ft(t,1,y+r,' '.repeat(W-2),INK,GOLD);
+  mid(t,y+1,'M E R R Y   C H R I S T M A S',INK,GOLD);
+  mid(t,H-(port?2:4),`and a happy ${YEAR}`,CREAM);
+  if(!port)mid(t,H-3,'to everyone, everywhere',CREAM);
+  return t}
+function back(){
+  const t=face(RED);frame(t,GOLD);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if((x+y*2)%8===0)ft(t,x,y,'*',[215,70,78]);
+  const y=(H>>1)-2;for(let r=0;r<5;r++)mid(t,y+r,' '.repeat(28),CREAM,RED);
+  mid(t,y+1,'Printed on 100% recycled',CREAM);mid(t,y+2,'characters. No pixels were',CREAM);mid(t,y+3,'harmed. Batteries included.',CREAM);
+  return t}
+const LIT=[[255,120,120],[255,220,110],[130,215,255],[255,170,225]];
+function art(time){
+  const t=face(PINE),w=WISH[wish];frame(t,[120,190,150]);
+  const S=W-2,R=H-2;
+  if(w.id==='other dimensions'){
+    const P=[],a=time*.5,b=time*.33;
+    for(let i=0;i<16;i++){let p=[i&1?1:-1,i&2?1:-1,i&4?1:-1,i&8?1:-1];
+      const rot=(m,n,q)=>{const u=p[m],v=p[n];p[m]=u*Math.cos(q)-v*Math.sin(q);p[n]=u*Math.sin(q)+v*Math.cos(q)};
+      rot(0,3,a);rot(1,2,b);rot(0,2,.5);
+      const k=1/(2.9-p[3]),z=1/(3.6-p[2]*k*2),r=(port?R*K*.98:S*.98);
+      P.push([W/2+p[0]*k*z*r*1.65,H/2+p[1]*k*z*r*1.65/K,p[3]])}
+    for(let i=0;i<16;i++)for(const q of[1,2,4,8])if(!(i&q)){const u=P[i],v=P[i|q],n=Math.ceil(Math.max(Math.abs(u[0]-v[0]),Math.abs(u[1]-v[1])*2));
+      for(let s=0;s<=n;s++){const e=s/(n||1),x=Math.round(lerp(u[0],v[0],e)),y=Math.round(lerp(u[1],v[1],e));if(x>0&&y>0&&x<W-1&&y<H-1)ft(t,x,y,q===8?':':'+',q===8?[255,150,190]:[150,220,240])}}
+    for(const p of P){const x=Math.round(p[0]),y=Math.round(p[1]);if(x>0&&y>0&&x<W-1&&y<H-1)ft(t,x,y,'@',GOLD)}
+    return t}
+  const L=w.a.replace(/^\n/,'').split('\n'),wd=Math.max(...L.map(l=>l.trimEnd().length)),lead=Math.min(...L.filter(l=>l.trim()).map(l=>l.search(/\S/)));
+  const x0=((W-(wd-lead))>>1)-lead,y0=Math.max(1,(H-L.length)>>1);
+  L.forEach((l,r)=>[...l].forEach((c,i)=>{if(c===' ')return;let f=CREAM;
+    if(c==='*'||'oO'.includes(c)&&(w.id!=='agents'||r===1))f=LIT[(i*3+r*5+Math.floor(time*2))%4];else if(c==='^')f=[140,225,150];else if(c==='#')f=LIT[(Math.floor(i/8)+Math.floor(time*1.5))%4];else if(c==='('||c===')')f=[200,225,215];
+    ft(t,x0+i,y0+r,c,f)}));
+  return t}
+function letter(){
+  const t=face(PAPER),w=WISH[wish],m=3,wid=W-m*2;frame(t,[196,60,66]);
+  let y=port?2:4;ft(t,m,y,`To ${w.to},`,[178,30,42]);y+=2;
+  const L=[];let l='';for(const q of w.t.split(' ')){if((l+' '+q).trim().length>wid){L.push(l);l=q}else l=(l+' '+q).trim()}L.push(l);
+  let left=Math.floor(typed);
+  L.forEach((s,i)=>{if(left<=0&&i)return;ft(t,m,y+i,s.slice(0,Math.max(0,left)),INK);if(left<s.length&&left>=0)ft(t,m+Math.max(0,left),y+i,'_',RED);left-=s.length+1});
+  if(typed>=w.t.length){mid(t,H-(port?3:5),'~ * ~',[178,30,42]);mid(t,H-(port?2:4),wish===6?'Happy New Year':'Merry Christmas',[16,96,72])}
+  ft(t,W-9,1,`${wish+1} of ${WISH.length}`.slice(0,6),[140,95,90]);
+  return t}
+
+/* ---------- 3D sheets, ray cast into cells ---------- */
+const D=118, dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function sheet(O,U,V,yaw,pitch,front,rear,mir,tag){
+  const rot=p=>{const c=Math.cos(yaw),s=Math.sin(yaw),x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,d=Math.cos(pitch),e=Math.sin(pitch);return[x,p[1]*d-z*e,p[1]*e+z*d]};
+  O=rot(O);U=rot(U);V=rot(V);
+  const N=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]],nl=Math.hypot(...N);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){const z=O[2]+a*U[2]+b*V[2],k=D/Math.max(20,D+z),X=(O[0]+a*U[0]+b*V[0])*k,Y=(O[1]+a*U[1]+b*V[1])*k/K;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
+  const uu=dot(U,U),vv=dot(V,V),num=O[0]*N[0]+O[1]*N[1]+(O[2]+D)*N[2];
+  for(let y=Math.max(0,Math.floor(y0+cy));y<=Math.min(rows-1,Math.ceil(y1+cy));y++)for(let x=Math.max(0,Math.floor(x0+cx));x<=Math.min(cols-1,Math.ceil(x1+cx));x++){
+    const R=[x+.5-cx,(y+.5-cy)*K,D],rn=dot(R,N);if(Math.abs(rn)<1e-6)continue;
+    const t=num/rn,i=y*cols+x;if(t<=0||t>=Z[i])continue;
+    const p=[R[0]*t-O[0],R[1]*t-O[1],-D+D*t-O[2]];let u=dot(p,U)/uu,v=dot(p,V)/vv;if(u<0||v<0||u>=1||v>=1)continue;
+    const fr=rn>0,T=fr?front:rear;if(!fr){if(mir)v=1-v;else u=1-u}
+    const k=Math.min(H-1,v*H|0)*W+Math.min(W-1,u*W|0);
+    const n=N.map(q=>q/nl*(fr?-1:1)),li=Math.round(clamp(.56+.5*(n[0]*-.35+n[1]*-.25+n[2]*-.9),.5,1.04)*24)/24;
+    Z[i]=t;C[i]=T.c[k];F[i]=css(T.f[k],li);B[i]=css(T.b[k]||T.bg,li);M[i]=tag}
+}
+function card(time){
+  const o=ease(open),a=Math.max(.025,o*Math.PI),hk=H*K,p=pitch*(1-o),y=yaw;
+  faces.art=art(time);faces.letter=letter();
+  const bob=Math.round(Math.sin(time*.9)*(1-o)),oy=cy;cy+=bob+(port?.5*(1-o):0);
+  if(!port){const x=lerp(-W/2,0,o);
+    sheet([x,-hk/2,0],[W,0,0],[0,hk,0],y,p,faces.letter,faces.back,false,1);
+    sheet([x,-hk/2,-.05],[W*Math.cos(a),0,-W*Math.sin(a)],[0,hk,0],y,p,faces.cover,faces.art,false,2);
+  }else{const v=lerp(-hk/2,0,o);
+    sheet([-W/2,v,0],[W,0,0],[0,hk,0],y,p,faces.letter,faces.back,false,1);
+    sheet([-W/2,v,-.05],[W,0,0],[0,hk*Math.cos(a),-hk*Math.sin(a)],y,p,faces.cover,faces.art,true,2)}
+  cy=oy}
+
+/* ---------- night scene ---------- */
+let flakes=[],bed=[],trees=[],wind=0,windT=0,storm=1,sparks=[],nextBurst=0,fire=0,santa=-1;
+const newFlake=y=>{const z=Math.random();return{x:Math.random()*cols,y:y??-1,z,s:1.6+z*4.2,p:Math.random()*TAU,c:z<.45?'.':z<.65?"'":z<.88?'*':'o'}};
+const ground=x=>rows-3.2-Math.sin(x*.05+1)*1.1-Math.sin(x*.13)*.4-(bed[x]||0);
+function scene(){
+  flakes=[];const n=cols*rows/24|0;for(let i=0;i<n;i++)flakes.push(newFlake(Math.random()*rows));
+  bed=Array(cols).fill(0);
+  trees=port?[[cols-9,11],[cols-20,6]]:[[cols-13,Math.min(21,rows*.6|0)],[cols-29,12],[33,9],[6,Math.min(15,rows*.45|0)]];
+}
+function tree(x,h,time){
+  const b=Math.round(ground(clamp(x,0,cols-1)))+1,top=b-h;
+  put(x,top-1,'*',css(GOLD,1+.15*Math.sin(time*4)));
+  for(let i=0;i<h-1;i++){const tier=i%5,w=Math.round(i*.42+tier*.55);
+    for(let k=-w;k<=w;k++){const r=hash(k+x,i),edge=Math.abs(k)===w;let c=edge?(k<0?'/':k>0?'\\':'^'):r>.55?'^':r>.3?'*':'"',f=edge?'#8fd0a0':r>.5?'#4d9c72':'#2f7a5a';
+      if(edge&&tier===4||(!i))f='#e8f6f4';
+      if(r>.9&&!edge){c='o';f=css(LIT[(Math.floor(r*997)+Math.floor(time*1.4+r*40))%4])}
+      put(x+k,top+i,c,f,'#0b3029')}}
+  text(x-1,b-1,'|||','#a9714a','#2a1a14')}
+// ~ is transparent
+const HOUSE=String.raw`~~~~~~~~~~~~__~~~~
+~~~~~~~~~~~|##|~~~
+~~~______________~
+~~/**************\
+~/****************\
+/__________________\
+~|   __     ____  |
+~|  |%%|   |%%%%| |
+~|  |  |   |%%%%| |
+~|__|__|__________|`.split('\n');
+function cabin(x,time){
+  const b=Math.round(ground(clamp(x+9,0,cols-1)))+1,y=b-HOUSE.length;
+  for(let i=0;i<9;i++){const q=(time*.7+i)%9,X=x+13+Math.sin(q*.8+time*.3)*q*.35+wind*q*.25;put(X,y-1-q,q<3?'@':q<6?'o':'.',css([150,175,175],1-q*.08))}
+  HOUSE.forEach((l,r)=>[...l].forEach((c,i)=>{if(c==='~')return;let f='#c98a5c',bg='#2b1713';if(r<6&&r>1){f='#f4fbff';bg=c==='*'?'#7fa5ae':'#2b1713';if(c==='*')c='"'}
+    if(c==='%'){f='#7a3d10';bg=hash(Math.floor(time*3),i)>.2?'#ffc75e':'#f2b24c';c='+'}put(x+i,y+r,c,f,bg)}))}
+function background(time,dt){
+  for(let i=0;i<cols*rows/38;i++){const x=hash(i,1)*cols,y=hash(i,2)*rows*.75,tw=Math.sin(time*(1+hash(i,3)*2)+i);put(x,y,tw>.75?'+':'.',tw>.3?'#8fb4b4':'#3e6466')}
+  // moon
+  const mx=port?cols-9:cols*.79,my=port?6:6.5,mr=port?4.2:5.6;
+  for(let y=-6;y<=6;y++)for(let x=-14;x<=14;x++){const d=Math.hypot(x/K,y)/mr;if(d>1)continue;
+    const crater=hash(Math.round((x+20)/3),y+9)>.78,s=clamp(1-d*.55-(x/K-y)*.045,0,1);put(mx+x,my+y,crater?'o':'.:-=+*#%@'[clamp(s*9|0,0,8)],crater?'#a7a58c':'#7b7a68',css([250,240,205],.72+s*.28))}
+  // far forest
+  for(let x=0;x<cols;x++){const h=rows-7-Math.sin(x*.07+2)*1.6-hash(x)*3.2;for(let y=Math.ceil(h);y<rows;y++)put(x,y,y-h<1?'^':hash(x,y)>.5?'|':'^',y-h<1.2?'#3f7f74':'#1d4a47','#092322')}
+  // sleigh
+  if(santa>=0){santa+=dt*13;const s=(time*5|0)%2?"~,_,~~,_,~~,_,~---\\__o_/":"~'_'~~'_'~~'_'~---\\__o_/",X=cols-santa,Y=3+Math.sin(santa*.09)*1.5;
+    // flies leftward, reindeer first
+    [...s].forEach((c,i)=>{if(c!=='~')put(X+i,Y,c,i>18?'#ff7078':'#f0c98c')});put(X,Y,'o','#ff4a4a');for(let k=0;k<7;k++)put(X+27+k*2,Y+hash(k,time*6|0)*2,'.','#f5c95c');
+    if(santa>cols+45)santa=-1}
+  cabin(port?1:Math.max(9,cols*.1|0),time);trees.forEach(t=>tree(t[0],t[1],time));
+  for(let x=0;x<cols;x++){const h=ground(x),t=Math.floor(h);for(let y=Math.max(0,t);y<rows;y++){const r=hash(x,y);if(y===t){const q=1-(h-t);put(x,y,'.,:-=+*#'[clamp(q*8|0,0,7)],'#e9f6f8');continue}put(x,y,r>.93?'*':r>.8?'.':' ','#8fb3bf',y-t<2?'#e4f1f4':y-t<4?'#cfe3e9':'#bcd5dd')}}
+}
+function burst(x,y){const c=LIT[Math.random()*4|0],n=46;for(let i=0;i<n;i++){const a=i/n*TAU,s=(i%2?9:5.5)+Math.random()*2;sparks.push({x,y,vx:Math.cos(a)*s*1.7,vy:Math.sin(a)*s*.8,l:1.9,c})}}
+function step(dt,time){
+  wind+=(windT+Math.sin(time*.23)*.5-wind)*dt*.8;
+  const n=(cols*rows/24*storm)|0;while(flakes.length<n)flakes.push(newFlake(-Math.random()*rows));if(flakes.length>n)flakes.length=n;
+  flakes.forEach((f,i)=>{f.y+=f.s*dt*(storm>2?1.8:1);f.x+=(wind*(1+f.z*2)+Math.sin(time*1.3+f.p)*.9)*dt*(storm>2?3:1);f.x=(f.x%cols+cols)%cols;
+    const x=f.x|0;if(f.y>=ground(x)){if(f.z>.4&&bed[x]<2.6){bed[x]+=.05;const l=(x+cols-1)%cols,r=(x+1)%cols;for(const q of[l,r])if(bed[x]-bed[q]>.1){bed[q]+=.05;bed[x]-=.05}}flakes[i]=newFlake()}});
+  if(fire>0){fire-=dt;nextBurst-=dt;if(nextBurst<=0){nextBurst=.45+Math.random()*.5;const s=Math.random();burst(port?s*cols:(s<.5?s*.5:.5+s*.5)*cols,3+Math.random()*rows*.35)}}
+  sparks=sparks.filter(s=>{s.l-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=1-dt*.9;s.vy=s.vy*(1-dt*.9)+2.2*dt;return s.l>0})}
+
+/* ---------- story: turn, open, read, repeat ---------- */
+let mode='turn',mt=0,yaw=0,pitch=.12,open=0,wish=0,typed=0,hold=0,y0=0,y1=TAU*2,dur=15,extra=0;
+const mark=()=>{WISH.forEach((w,i)=>$('w'+i).setAttribute('aria-pressed',String(i===wish&&mode!=='turn'&&mode!=='close')));$('bOpen').textContent=mode==='turn'||mode==='close'?'Open card':'Close card'};
+const go=m=>{mode=m;mt=0;mark()};
+function turn(n=2,d=15){y0=yaw%TAU;y1=TAU*n;dur=d;typed=0;go('turn')}
+function setWish(i,by){wish=(i+WISH.length)%WISH.length;typed=still?999:0;hold=0;extra=by?8:0;if(wish===6&&!still)fire=11;mark()}
+function openCard(){if(mode==='turn'){const p=yaw%TAU;y0=p;y1=p<.4?0:TAU;dur=.6+(y1-p)*.45;go('turn')}else if(mode==='close')go('open');if(still){open=1;yaw=0;typed=999;go('read')}}
+function closeCard(){if(mode==='open'||mode==='read'){go('close');if(still){open=0;go('turn')}}}
+function choose(i){setWish(i,true);openCard();if(still)paint(0)}
+function story(dt){
+  mt+=dt;
+  if(mode==='turn'){const e=clamp(mt/dur,0,1);yaw=lerp(y0,y1,1-Math.pow(1-e,1.7));pitch=.12*Math.cos(mt*.5);if(e>=1&&mt>dur+.5){yaw=0;go('open')}}
+  else if(mode==='open'){yaw=0;open=Math.min(1,open+dt/3.6);if(open===1){go('read');if(wish===6)fire=11}}
+  else if(mode==='read'){typed+=dt*30;if(typed>WISH[wish].t.length){hold+=dt;if(hold>6.5+extra){if(wish===6){go('close')}else setWish(wish+1)}}}
+  else if(mode==='close'){open=Math.max(0,open-dt/2.6);if(open===0){if(wish===6)wish=0;hold=0;turn()}}
+}
+
+/* ---------- paint ---------- */
+function paint(time,dt=0){
+  const n=cols*rows;C=Array(n).fill(' ');F=Array(n).fill('#fff');B=Array(n).fill('');Z=Array(n).fill(1e9);M=Array(n).fill(0);
+  background(time,dt);
+  const col=z=>z<.45?'#7ea3a6':z<.75?'#c3dcde':'#ffffff';
+  for(const f of flakes){const i=(f.y|0)*cols+(f.x|0);if(f.y>=0&&f.y<rows&&f.y<ground(f.x|0)&&(!B[i]||f.z>.6))put(f.x,f.y,f.c,col(f.z))}
+  card(time);
+  if(open<.4)for(const f of flakes)if(f.z>.93)put(f.x,f.y,f.c,'#fff');
+  for(const s of sparks){const i=(s.y|0)*cols+(s.x|0);if(s.x>=0&&s.x<cols&&s.y>=0&&s.y<rows&&(!M[i]||M[i]===2&&C[i]===' '))put(s.x,s.y,s.l>1.3?'*':s.l>.7?'+':'.',css(s.c,clamp(s.l,.35,1)))}
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#061517';g.fillRect(0,0,cv.width,cv.height);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;){const b=B[y*cols+x];let e=x+1;while(e<cols&&B[y*cols+e]===b)e++;if(b){g.fillStyle=b;const X=Math.round((ox+x*cw)*dpr)/dpr;g.fillRect(X,y*ch,Math.round((ox+e*cw)*dpr)/dpr-X,ch)}x=e}
+  g.font=`500 ${fs}px "IBM Plex Mono",ui-monospace,Consolas,Menlo,monospace`;g.textBaseline='middle';let last='';
+  for(let i=0;i<n;i++){const c=C[i];if(c===' ')continue;if(F[i]!==last)g.fillStyle=last=F[i];g.fillText(c,ox+(i%cols)*cw,((i/cols|0)+.54)*ch)}
+}
+let ox=0;
+function size(){
+  const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  port=w<640&&h>w*.9;[W,H]=port?[42,17]:[36,22];
+  fs=port?Math.min(w/45/.6,h/37/1.2):Math.min(w/75/.6,h/33/1.2);fs=Math.max(7,fs);
+  g.font=`500 ${fs}px "IBM Plex Mono",ui-monospace,Consolas,Menlo,monospace`;cw=g.measureText('M').width;ch=Math.max(8,Math.floor(fs*1.2*dpr)/dpr);K=ch/cw;
+  cols=Math.ceil(w/cw);if(cols%2)cols++;rows=Math.ceil(h/ch);ox=(w-cols*cw)/2;cx=cols/2;cy=port?Math.floor(h/ch/2):Math.floor(h/ch/2)-1;
+  faces={cover:cover(),back:back()};scene();paint(clock)}
+let clock=0,prev=0;
+function loop(t){requestAnimationFrame(loop);const d=(t-prev)/1000;if(d<1/31)return;prev=t;const dt=Math.min(d,.1);clock+=dt;step(dt,clock);story(dt);paint(clock,dt)}
+
+/* ---------- music box: three public-domain tunes ---------- */
+const SONG={
+silent:{name:'Silent Night',bpm:92,bar:3,pick:0,ch:'C C C C G G C C F F C C F F C C G G C C C G C C',n:'G4 1.5 A4 .5 G4 1 E4 3 G4 1.5 A4 .5 G4 1 E4 3 D5 2 D5 1 B4 3 C5 2 C5 1 G4 3 A4 2 A4 1 C5 1.5 B4 .5 A4 1 G4 1.5 A4 .5 G4 1 E4 3 A4 2 A4 1 C5 1.5 B4 .5 A4 1 G4 1.5 A4 .5 G4 1 E4 3 D5 2 D5 1 F5 1.5 D5 .5 B4 1 C5 3 E5 3 C5 1 G4 1 E4 1 G4 1.5 F4 .5 D4 1 C4 6'},
+wish:{name:'We Wish You a Merry Christmas',bpm:138,bar:3,pick:1,ch:'C F D G E Am G C C G D G C C G C',n:'G4 1 C5 1 C5 .5 D5 .5 C5 .5 B4 .5 A4 1 A4 1 A4 1 D5 1 D5 .5 E5 .5 D5 .5 C5 .5 B4 1 G4 1 G4 1 E5 1 E5 .5 F5 .5 E5 .5 D5 .5 C5 1 A4 1 G4 .5 G4 .5 A4 1 D5 1 B4 1 C5 2 G4 1 C5 1 C5 1 C5 1 B4 2 B4 1 C5 1 B4 1 A4 1 G4 2 D5 1 E5 1 D5 1 C5 1 G5 1 G4 1 G4 .5 G4 .5 A4 1 D5 1 B4 1 C5 3'},
+auld:{name:'Auld Lang Syne',bpm:96,bar:4,pick:1,ch:'C G C F C G F C C G C F C G F C',n:'G4 1 C5 1.5 C5 .5 C5 1 E5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 C5 .5 E5 1 G5 1 A5 3 A5 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 A4 .5 A4 1 G4 1 C5 3 A5 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 A5 1 G5 1.5 E5 .5 E5 1 G5 1 A5 3 A5 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 A4 .5 A4 1 G4 1 C5 4'}};
+const CH={C:[48,55,60,64],F:[41,53,57,60],G:[43,55,59,62],D:[50,54,57,62],E:[40,52,56,59],Am:[45,52,57,60]},SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+let ac=null,bus=null,playing=false,touched=false,queue=[],qi=0,tEnd=0,tune=0;
+const events=s=>{const E=[],p=s.n.split(' ');let b=0;for(let i=0;i<p.length;i+=2){E.push([b,SEMI[p[i][0]]+12*(+p[i][1]+1)+12,+p[i+1],.17]);b+=+p[i+1]}
+  s.ch.split(' ').forEach((c,i)=>{const q=CH[c],o=s.pick+i*s.bar;E.push([o,q[0],s.bar,.13]);for(let k=1;k<s.bar;k++)E.push([o+k,q[1+(k-1)%3]+(k%2?0:12),1.5,.05],[o+k+.5,q[3],1,.035])});
+  return[E.sort((a,b)=>a[0]-b[0]),b]};
+function load(at){const s=Object.values(SONG)[tune],[E,b]=events(s),q=60/s.bpm;queue=E.map(e=>[at+e[0]*q,e[1],e[2]*q,e[3]]);qi=0;tEnd=at+b*q+1.6}
+function ping(t,m,d,v){const f=440*2**((m-69)/12),e=ac.createGain(),l=Math.max(1.1,d+.9);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.008);e.gain.exponentialRampToValueAtTime(.0004,t+l);e.connect(bus);
+  for(const[h,a]of[[1,1],[2,.28],[4.01,.1]]){const o=ac.createOscillator(),k=ac.createGain();o.frequency.value=f*h;k.gain.value=a;o.connect(k).connect(e);o.start(t);o.stop(t+l)}}
+function tick(){if(!playing||!ac)return;const t=ac.currentTime;while(qi<queue.length&&queue[qi][0]<t+.6){const e=queue[qi++];if(e[0]>t-.05)ping(Math.max(t,e[0]),e[1],e[2],e[3])}
+  if(t>tEnd-.5){tune=(tune+1)%3;load(tEnd)}}
+async function music(on,which){
+  touched=true;
+  try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();const d=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain();d.delayTime.value=.31;fb.gain.value=.34;wet.gain.value=.3;bus.gain.value=.75;bus.connect(ac.destination);bus.connect(d);d.connect(fb).connect(d);d.connect(wet).connect(ac.destination);setInterval(tick,120)}
+    if(on)await ac.resume();
+    if(on&&(which!==undefined||!queue.length)){tune=which??0;load(ac.currentTime+.15)}
+    playing=on;if(!on)await ac.suspend();
+    say(on?`Now playing: ${Object.values(SONG)[tune].name}`:'Music off.')}
+  catch(e){playing=false;say('This browser would not start the audio.')}
+  $('bMus').setAttribute('aria-pressed',String(playing))}
+
+/* ---------- terminal ---------- */
+const say=s=>{$('out').textContent=s};
+function run(line){
+  const[c,...r]=line.trim().toLowerCase().split(/\s+/),a=r.join(' ');
+  if(!c)return;
+  if(c==='help')say('open close spin next santa fireworks, wish <who>, snow storm|off, play auld');
+  else if(c==='open'){openCard();say('Opening the card.')}
+  else if(c==='close'){closeCard();say('Closing the card.')}
+  else if(c==='spin'){if(open>0)closeCard();else turn();say('Round it goes.')}
+  else if(c==='next'){choose(mode==='turn'?wish:wish+1);say(`To ${WISH[wish].to}.`)}
+  else if(c==='wish'){const i=a?WISH.findIndex(w=>w.id.includes(a)||w.to.includes(a)):-1;if(i<0)say('Try: wish humans, bots, agents, higher, multiverses, dimensions, new year');else{choose(i);say(`To ${WISH[i].to}.`)}}
+  else if(c==='snow'){const v={off:0,calm:.6,on:1,storm:3.2}[a||'on'];if(v===undefined)say('Try: snow calm, snow storm, snow off, snow on');else{storm=v;say(a==='off'?'The sky is clear.':a==='storm'?'Hold on to your hat.':'Snowing.')}}
+  else if(c==='music')music(a?a!=='off':!playing);
+  else if(c==='play'){const i=Object.keys(SONG).findIndex(k=>k.startsWith(a||'silent'));if(i<0)say('Try: play silent, play wish, play auld');else music(true,i)}
+  else if(c==='fireworks'){fire=9;say('Stand back.')}
+  else if(c==='santa'){santa=0;say('Look up.')}
+  else if(c==='sudo')say('You are already on the nice list. No extra privileges needed.');
+  else if(c==='exit')say('The door is open. The kettle is on. Stay a little.');
+  else say(`${c}: not found. Type help for commands.`)}
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('cmd').value);$('cmd').value=''});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i)});
+$('bOpen').onclick=()=>{mode==='turn'||mode==='close'?openCard():closeCard();if(still)paint(0)};
+$('bNext').onclick=()=>choose(mode==='turn'?wish:wish+1);
+$('bMus').onclick=()=>music(!playing);
+$('stage').onclick=()=>{mode==='read'?choose(wish+1):openCard();if(still)paint(0)};
+$('stage').onpointermove=e=>{windT=(e.offsetX/$('stage').clientWidth-.5)*7};$('stage').onpointerleave=()=>{windT=0};
+addEventListener('click',e=>{if(!touched&&e.target.id!=='bMus')music(true)});
+addEventListener('keydown',e=>{if(e.target.id==='cmd'&&$('cmd').value)return;if(e.key==='ArrowRight')choose(mode==='turn'?wish:wish+1);if(e.key==='ArrowLeft')choose(wish-1)});
+
+/* ---------- countdown ---------- */
+const ny=new Date(YEAR,0,1);
+const count=()=>{const s=Math.floor((ny-new Date())/1000);if(s<=0){$('count').textContent=`It is ${YEAR}. Happy New Year!`;return}
+  const p=n=>String(n).padStart(2,'0');$('count').textContent=`${YEAR} in ${Math.floor(s/86400)}d ${p(Math.floor(s/3600)%24)}h ${p(Math.floor(s/60)%60)}m ${p(s%60)}s`};
+count();setInterval(count,1000);
+if(!still)setInterval(()=>{if(santa<0&&!document.hidden)santa=0},38000);
+
+if(still){open=1;typed=999;mode='read'}
+mark();size();
+const ro=new ResizeObserver(size);ro.observe($('stage'));
+document.fonts?.load('500 16px "IBM Plex Mono"').then(size).catch(()=>{});
+if(!still){setTimeout(()=>{santa=0},3000);requestAnimationFrame(loop)}
+}
+</script>
+</body>
+</html>
