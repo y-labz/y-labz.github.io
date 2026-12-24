@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="phosphor">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-78TW3CD373"></script>
+  <script src="../js/gtag.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XMAS 2026 // NY 2027 — Omniversal Terminal Card</title>
+  <meta name="description" content="A neon terminal greeting card for every realm: humans, bots, agents and beyond. Open it for wishes, snow, fireworks and music.">
+  <meta name="theme-color" content="#020a05">
+  <link rel="icon" href="../icon/ylabz-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="../icon/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="../icon/ylabz-icon-180.png">
+  <meta property="og:title" content="XMAS 2026 // NY 2027 — Omniversal Terminal Card">
+  <meta property="og:description" content="A neon terminal greeting card for every realm: humans, bots, agents and beyond. Open it for wishes, snow, fireworks and music.">
+  <meta property="og:url" content="https://y-labz.github.io/xmas2026-neon/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Y-Labz.">
+  <meta property="og:image" content="https://y-labz.github.io/xmas2026-neon/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="XMAS 2026 // NY 2027 — Omniversal Terminal Card">
+  <meta name="twitter:description" content="A neon terminal greeting card for every realm: humans, bots, agents and beyond. Open it for wishes, snow, fireworks and music.">
+  <meta name="twitter:image" content="https://y-labz.github.io/xmas2026-neon/preview.jpg">
+  <link rel="canonical" href="https://y-labz.github.io/xmas2026-neon/">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img src="./preview.jpg" width="320" height="320" alt="" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:320px;height:320px;pointer-events:none;">
+  <!-- Full-viewport ASCII snow & fireworks sky -->
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle CRT overlays -->
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+  <div class="crt-flicker" aria-hidden="true"></div>
+
+  <!-- Brief terminal boot sequence overlay -->
+  <div id="boot-overlay" class="boot-overlay" aria-live="polite">
+    <div class="boot-box">
+      <div class="boot-title">[ OMNIVERSAL HOLIDAY RELAY v2026.12 ]</div>
+      <pre id="boot-log" class="boot-log"></pre>
+    </div>
+  </div>
+
+  <!-- Main terminal shell -->
+  <div class="terminal-shell">
+    <!-- Top telemetry & control header -->
+    <header id="terminal-header" class="terminal-header">
+      <div class="header-left">
+        <span class="brand-glyph">&#9733;</span>
+        <span class="brand-title">XMAS-2026 // NY-2027</span>
+        <span class="header-sep">|</span>
+        <span id="status-card" class="telemetry-pill">CARD:BOOT</span>
+        <span id="status-mode" class="telemetry-pill hide-sm">SNOW:NORMAL | PHOSPHOR</span>
+      </div>
+
+      <div class="header-right">
+        <div class="audio-cluster" title="Web Audio Holiday Synthesizer">
+          <span id="audio-viz" class="audio-viz" aria-hidden="true">▁▁▁▁▁▁▁▁</span>
+          <span id="track-label" class="track-label hide-md">WISH</span>
+          <button id="btn-audio" class="term-btn" type="button" title="Toggle music (M)">[♪:ON]</button>
+          <button id="btn-track" class="term-btn" type="button" title="Next melody">[TRK]</button>
+        </div>
+        <button id="btn-snow" class="term-btn" type="button" title="Cycle snowfall (N)">[SNOW]</button>
+        <button id="btn-theme" class="term-btn" type="button" title="Cycle phosphor theme (T)">[THM]</button>
+        <button id="btn-spin" class="term-btn" type="button" title="Toggle continuous spin (S)">[SPIN]</button>
+        <button id="btn-fireworks" class="term-btn" type="button" title="Launch ASCII fireworks (F)">[FW]</button>
+        <button id="btn-replay" class="term-btn" type="button" title="Replay intro sequence (R)">[RPLY]</button>
+      </div>
+    </header>
+
+    <!-- Center 3D gift card stage -->
+    <main id="card-stage" class="card-stage" aria-label="Interactive 3D ASCII Christmas and New Year Gift Card">
+      <div id="card-rig" class="card-rig">
+        <div id="card-assembly" class="card-assembly">
+          <!-- Left hinged leaf: Front Cover + Inside Left (Tree) -->
+          <div id="card-cover" class="card-cover">
+            <section id="face-front-cover" class="card-face face-front-cover" aria-label="Gift Card Front Cover">
+              <div class="face-corner tl">+</div>
+              <div class="face-corner tr">+</div>
+              <div class="face-corner bl">+</div>
+              <div class="face-corner br">+</div>
+              <div class="face-ribbon-v" aria-hidden="true"></div>
+              <div class="face-ribbon-h" aria-hidden="true"></div>
+              <pre class="ascii-art cover-art" aria-label="Wrapped ASCII Gift Card"><span class="c-dim">+------------------------------------+</span>
+<span class="c-dim">|</span> <span class="c-gold">XMAS 2026 // NY 2027</span>      <span class="c-accent">[SEALED]</span> <span class="c-dim">|</span>
+<span class="c-dim">+------------------------------------+</span>
+<span class="c-dim">|</span>                 <span class="c-gold">.</span>                  <span class="c-dim">|</span>
+<span class="c-dim">|</span>               <span class="c-red">_</span><span class="c-gold">/</span><span class="c-red">_</span><span class="c-gold">\</span><span class="c-red">_</span>                <span class="c-dim">|</span>
+<span class="c-dim">|</span>        <span class="c-red">.-.</span>   <span class="c-gold">(</span>  <span class="c-white">*</span>  <span class="c-gold">)</span>   <span class="c-red">.-.</span>         <span class="c-dim">|</span>
+<span class="c-dim">|</span>       <span class="c-red">(</span>   <span class="c-red">`.__</span><span class="c-gold">`---'</span><span class="c-red">__.'</span>   <span class="c-red">)</span>        <span class="c-dim">|</span>
+<span class="c-dim">|</span>        <span class="c-red">`-.____</span><span class="c-gold">/ | \</span><span class="c-red">____.-'</span>         <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">==========</span> <span class="c-red">|</span> <span class="c-gold">==========</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>         <span class="c-red">|</span>         <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>    <span class="c-white">.----+----.</span>    <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>    <span class="c-white">|</span> <span class="c-dim">TO:</span>     <span class="c-white">|</span>    <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>    <span class="c-white">|</span> <span class="c-accent">ALL</span>     <span class="c-white">|</span>    <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>    <span class="c-white">|</span> <span class="c-accent">REALMS</span>  <span class="c-white">|</span>    <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>    <span class="c-white">'----+----'</span>    <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">||</span>         <span class="c-red">|</span>         <span class="c-gold">||</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">==========</span> <span class="c-red">|</span> <span class="c-gold">==========</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>               <span class="c-gold">/ | \</span>                <span class="c-dim">|</span>
+<span class="c-dim">|</span>                                    <span class="c-dim">|</span>
+<span class="c-dim">|</span>   <span class="c-white">MERRY CHRISTMAS &amp; HAPPY 2027</span>     <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-accent">HUMANS * BOTS * AGENTS * BEYOND</span>   <span class="c-dim">|</span>
+<span class="c-dim">|</span>                                    <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-gold blink-soft">&gt;&gt;&gt;</span> <span class="c-white">CLICK OR [SPACE] TO OPEN</span>      <span class="c-dim">|</span>
+<span class="c-dim">+------------------------------------+</span></pre>
+            </section>
+
+            <section id="face-inside-left" class="card-face face-inside-left" aria-label="Animated ASCII Christmas Tree">
+              <div class="face-topbar">
+                <span>TREE_DAEMON.SH</span>
+                <span class="c-gold">REV.2027</span>
+              </div>
+              <pre id="tree-art" class="ascii-art tree-art"></pre>
+              <div class="countdown-box">
+                <div class="countdown-label">COUNTDOWN TO 2027-01-01 00:00:00</div>
+                <div id="countdown-display" class="countdown-value">--d --h --m --s</div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right stationary leaf: Inside Right (Wishes) + Back Cover (Postal) -->
+          <div id="card-base" class="card-base">
+            <section id="face-inside-right" class="card-face face-inside-right" aria-label="Omniversal Holiday Wishes">
+              <div class="face-topbar">
+                <span>OMNI_DISPATCH.TXT</span>
+                <span class="c-accent">SIG:VALID</span>
+              </div>
+
+              <nav id="realm-tabs" class="realm-tabs" aria-label="Select holiday wish recipient realm">
+                <button class="realm-tab is-active" data-realm="ALL" type="button">ALL</button>
+                <button class="realm-tab" data-realm="HUMANS" type="button">HUMANS</button>
+                <button class="realm-tab" data-realm="BOTS" type="button">BOTS</button>
+                <button class="realm-tab" data-realm="AGENTS" type="button">AGENTS</button>
+                <button class="realm-tab" data-realm="ENTITIES" type="button">ENTITIES</button>
+                <button class="realm-tab" data-realm="MULTIVERSE" type="button">MULTI</button>
+                <button class="realm-tab" data-realm="DIMENSIONS" type="button">DIM-N</button>
+              </nav>
+
+              <div id="wish-header" class="wish-header">ROUTE: *.*.ALL // PRIORITY: HOLIDAY</div>
+              <pre id="wish-output" class="wish-output"></pre>
+              <div id="wish-footer" class="wish-footer">-- EOF // PRESS [1-7] FOR REALMS --</div>
+            </section>
+
+            <section id="face-back-cover" class="card-face face-back-cover" aria-label="Gift Card Back Postal Cover">
+              <pre class="ascii-art back-art" aria-label="Multiversal Postal Service Back Cover"><span class="c-dim">+------------------------------------+</span>
+<span class="c-dim">|</span> <span class="c-white">MULTIVERSAL POSTAL SERVICE</span>  <span class="c-gold">NO.042</span> <span class="c-dim">|</span>
+<span class="c-dim">+------------------------------------+</span>
+<span class="c-dim">|</span> <span class="c-accent">CLASS:</span> FIRST / QUANTUM   <span class="c-dim">+-------+</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-accent">FROM:</span>  NORTH POLE-001    <span class="c-dim">|</span> <span class="c-gold">*2027*</span><span class="c-dim">|</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-accent">EPOCH:</span> 2026 -&gt; 2027      <span class="c-dim">|</span>  <span class="c-red">/\</span>   <span class="c-dim">|</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-accent">PORT:</span>  ALL TIMELINES     <span class="c-dim">|</span> <span class="c-green">/\/\</span>  <span class="c-dim">|</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span>                          <span class="c-dim">+-------+</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-white">TRANSIT VECTOR:</span>                   <span class="c-dim">|</span>
+<span class="c-dim">|</span>      <span class="c-gold">.</span>        <span class="c-white">*</span>            <span class="c-accent">.</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-red">_</span><span class="c-gold">\</span><span class="c-red">_</span>   <span class="c-gold">~</span>  <span class="c-white">__</span>               <span class="c-dim">*</span>       <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-red">[___]</span><span class="c-gold">==</span><span class="c-white">__(o&gt;</span>  <span class="c-dim">...</span>  <span class="c-white">&gt;~</span><span class="c-dim">&gt;</span>  <span class="c-gold">~</span><span class="c-dim">&gt;</span>         <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-gold">/_/</span>     <span class="c-white">/\</span>    <span class="c-dim">..</span>  <span class="c-gold">/\</span>  <span class="c-white">/\</span>   <span class="c-accent">.</span>      <span class="c-dim">|</span>
+<span class="c-dim">|</span>                                    <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-white">STAMPED:</span> <span class="c-gold">2026-12-25 // 2027-01-01</span>  <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-white">FLAGS:</span>   [PEACE] [JOY] [ZERO-BUGS] <span class="c-dim">|</span>
+<span class="c-dim">|</span>                                    <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-dim">|| ||| | |||| || | ||| |||| || |||</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span> <span class="c-dim">|| ||| | |||| || | ||| |||| || |||</span> <span class="c-dim">|</span>
+<span class="c-dim">|</span>     <span class="c-accent">OMNI-2026-1225-2027-END</span>        <span class="c-dim">|</span>
+<span class="c-dim">|</span>                                    <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-dim">NO MATTER WHAT REALM YOU READ</span>     <span class="c-dim">|</span>
+<span class="c-dim">|</span>  <span class="c-dim">THIS FROM, MAY YOUR YEAR SHINE.</span>   <span class="c-dim">|</span>
+<span class="c-dim">+------------------------------------+</span></pre>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div id="stage-hint" class="stage-hint">[CLICK CARD] OPEN/CLOSE  &bull;  [DRAG] ORBIT 3D  &bull;  [SPACE] TOGGLE</div>
+    </main>
+
+    <!-- Bottom interactive terminal prompt -->
+    <footer class="terminal-footer">
+      <div id="cli-output" class="cli-output" aria-live="polite">type 'help' for commands &bull; shortcuts: [Space] open [S] spin [M] music [F] fireworks [N] snow [T] theme [R] replay [1-7] realm</div>
+      <form id="cli-form" class="cli-form" autocomplete="off">
+        <label id="cli-prompt-label" for="cli-input" class="cli-prompt">guest@multiverse-2027:~$</label>
+        <input id="cli-input" class="cli-input" type="text" spellcheck="false" placeholder="help | open | wish agents | snow blizzard | fireworks | theme frost | music">
+        <button class="term-btn cli-send" type="submit">[RUN]</button>
+      </form>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
