@@ -941,34 +941,16 @@
     }
 
     renderViz() {
-      const demoActive = Boolean(window.__DEMO_VIZ__ && this.enabled);
-      if (!this.playing && !demoActive) {
+      if (!this.playing || !this.analyser || !this.freqData) {
         this.vizEl.textContent = '▁▁▁▁▁▁▁▁';
         return;
       }
+      this.analyser.getByteFrequencyData(this.freqData);
       let s = '';
-      let hasSignal = false;
-      if (this.analyser && this.freqData && this.ctx && this.ctx.state === 'running') {
-        this.analyser.getByteFrequencyData(this.freqData);
-        for (let i = 0; i < 8; i++) {
-          if ((this.freqData[i] || 0) > 2) { hasSignal = true; break; }
-        }
-      }
-      if (hasSignal) {
-        for (let i = 0; i < 8; i++) {
-          const v = this.freqData[i] || 0;
-          const idx = Math.min(VIZ_BARS.length - 1, Math.floor((v / 255) * VIZ_BARS.length));
-          s += VIZ_BARS[idx];
-        }
-      } else if (demoActive) {
-        const t = performance.now() * 0.008;
-        for (let i = 0; i < 8; i++) {
-          const wave = 0.5 + 0.36 * Math.sin(t + i * 0.85) + 0.14 * Math.sin(t * 2.1 - i * 1.4);
-          const idx = Math.max(0, Math.min(VIZ_BARS.length - 1, Math.floor(wave * VIZ_BARS.length)));
-          s += VIZ_BARS[idx];
-        }
-      } else {
-        s = '▁▁▁▁▁▁▁▁';
+      for (let i = 0; i < 8; i++) {
+        const v = this.freqData[i] || 0;
+        const idx = Math.min(VIZ_BARS.length - 1, Math.floor((v / 255) * VIZ_BARS.length));
+        s += VIZ_BARS[idx];
       }
       this.vizEl.textContent = s;
     }
@@ -1462,6 +1444,5 @@
 
     requestAnimationFrame(frame);
   }
-  window.__XMAS_DEMO__ = { app, card, sky, wishes, audio, cli, tree };
   requestAnimationFrame(frame);
 })();
