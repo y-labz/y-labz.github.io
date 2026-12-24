@@ -24,8 +24,8 @@ The pages are drawn with JavaScript. The source code is at https://github.com/y-
 
 Read-only JSON, new once a day, no key needed. Each answer names its data source and licence. The levels come from a formula; they are not a forecast or advice.
 
-- [Symbols](https://demo-api.y-labz.workers.dev/v1/symbols.json): what the API covers
-- [EUR/USD](https://demo-api.y-labz.workers.dev/v1/gann/EURUSD.json): daily closes with Gann levels; the other symbols work the same way
+- [Symbols](https://demo-api.goofing.workers.dev/v1/symbols.json): what the API covers
+- [EUR/USD](https://demo-api.goofing.workers.dev/v1/gann/EURUSD.json): daily closes with Gann levels; the other symbols work the same way
 
 ## Tips
 

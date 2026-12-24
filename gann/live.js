@@ -1,7 +1,7 @@
 // Live view of the Gann topic: asks the demo API for a finished analysis and
 // draws it. Nothing is calculated here; the server sends the levels.
 //-----------------------------------------------------
-const API = "https://demo-api.y-labz.workers.dev/v1";
+const API = "https://demo-api.goofing.workers.dev/v1";
 const TIMEOUT = 10000;
 const FRESH = 5 * 60 * 1000; // ask again after this long
 const OLD = 6 * 24 * 60 * 60 * 1000; // covers long weekends
