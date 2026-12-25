@@ -360,7 +360,8 @@ function tick(){if(!playing||!ac)return;const t=ac.currentTime;while(qi<queue.le
   if(t>tEnd-.5){tune=(tune+1)%3;load(tEnd)}}
 async function music(on,which){
   touched=true;
-  try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();const d=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain();d.delayTime.value=.31;fb.gain.value=.34;wet.gain.value=.3;bus.gain.value=.75;bus.connect(ac.destination);bus.connect(d);d.connect(fb).connect(d);d.connect(wet).connect(ac.destination);setInterval(tick,120)}
+  try{if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} /* iPhone: play even when the ring switch is on silent */
+    ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();const d=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain();d.delayTime.value=.31;fb.gain.value=.34;wet.gain.value=.3;bus.gain.value=.75;bus.connect(ac.destination);bus.connect(d);d.connect(fb).connect(d);d.connect(wet).connect(ac.destination);setInterval(tick,120)}
     if(on)await ac.resume();
     if(on&&(which!==undefined||!queue.length)){tune=which??0;load(ac.currentTime+.15)}
     playing=on;if(!on)await ac.suspend();

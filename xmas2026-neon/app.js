@@ -761,6 +761,8 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return false;
+        // iPhone: treat the synth as media so it plays even when the ring switch is on silent
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_err) { /* optional API */ }
         this.ctx = new AudioCtx();
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.22;
@@ -813,13 +815,13 @@
     unlock() {
       if (!this.initContext()) return;
       try {
-        if (this.ctx.state === 'suspended') {
+        if (this.ctx.state !== 'running') {
           this.ctx.resume().then(() => {
             this.unlocked = true;
             if (this.enabled && !this.playing) this.startLoop();
             this.updateUI();
           }).catch(() => {});
-        } else if (this.ctx.state === 'running') {
+        } else {
           this.unlocked = true;
           if (this.enabled && !this.playing) this.startLoop();
           this.updateUI();
@@ -1386,16 +1388,27 @@
   });
 
   // Unlock Web Audio cleanly on first user interaction anywhere
-  const unlockOnce = () => {
+  // Phones only accept the end of a tap as permission to play, so listen for that too
+  // and keep listening until the audio is really running.
+  const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+  const unlockOnce = (e) => {
+    if (e && e.target && e.target.closest && e.target.closest('#btn-audio')) return; // the music button handles itself
+    if (audio.ctx && audio.ctx.state === 'running') {
+      unlockEvents.forEach((type) => window.removeEventListener(type, unlockOnce));
+      return;
+    }
     if (audio.enabled) audio.unlock();
-    window.removeEventListener('pointerdown', unlockOnce);
-    window.removeEventListener('keydown', unlockOnce);
   };
-  window.addEventListener('pointerdown', unlockOnce);
-  window.addEventListener('keydown', unlockOnce);
+  unlockEvents.forEach((type) => window.addEventListener(type, unlockOnce));
 
   // Header buttons
   el('btn-audio').addEventListener('click', () => {
+    // Showing [♪:TAP]: music is wanted but has not been allowed to start yet, so start it instead of muting
+    if (audio.enabled && audio.ctx && audio.ctx.state !== 'running') {
+      audio.unlock();
+      cli.say(`music ON -> ${audio.tracks[audio.trackIndex].title}`, true);
+      return;
+    }
     const on = audio.toggle();
     cli.say(on ? `music ON -> ${audio.tracks[audio.trackIndex].title}` : 'audio muted.', on);
   });
